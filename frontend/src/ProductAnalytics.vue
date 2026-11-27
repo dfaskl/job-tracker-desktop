@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { isFormalInterview } from './eventClassification'
 import { useJobTrackerStore } from './jobTrackerStore'
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 
 const store = useJobTrackerStore()
 const interviewBatchSize = 40
@@ -16,7 +17,7 @@ const interviewRate = computed(() => percentage(interviews.value))
 const offerRate = computed(() => percentage(offers.value))
 const byStage = computed(() => stages.map(name => ({ name, count: count(item => item.stage === name) })))
 const byChannel = computed(() => grouped('channel'))
-const stageColors = ['#163f9f', '#1d55c4', '#286de0', '#4389f0', '#65a3f5', '#8cbcf8']
+const stageColors = ['var(--stage-applied)', 'var(--stage-assessment)', 'var(--stage-test)', 'var(--stage-interview)', 'var(--stage-offer)', 'var(--stage-stopped)']
 const channelColors = ['#39966f', '#6575d1', '#d49537', '#4795ad', '#9870ba', '#c66f73', '#7b9852', '#7b8599']
 const donutCircumference = 2 * Math.PI * 38
 type DistributionItem = { name: string; count: number }
@@ -141,7 +142,7 @@ function grouped(field: string) {
 </script>
 
 <template>
-  <p v-if="store.loading.value">正在汇总完整业务数据…</p>
+  <WorkspaceSkeleton v-if="!store.initialized.value && store.loading.value" label="正在汇总完整业务数据" layout="metrics" :count="3" />
   <section v-else-if="!store.user.value" class="card"><h2>请先登录</h2><p>登录后查看投递分析。</p></section>
   <div v-else class="analytics-layout">
     <div class="analytics-main">
@@ -150,7 +151,7 @@ function grouped(field: string) {
       <article class="workspace-light-surface analytics-tile"><span>有过面试</span><strong>{{ interviews }}</strong><small>占投递总数 {{ interviewRate }}%</small></article>
       <article class="workspace-light-surface analytics-tile"><span>通过 / Offer 数</span><strong>{{ offers }}</strong><small>占投递总数 {{ offerRate }}%</small></article>
     </div>
-      <section class="card trend-panel workspace-light-surface analytics-tile" aria-labelledby="application-trend-title"><div class="section-head"><h2 id="application-trend-title">近 12 个月投递趋势</h2></div><div class="trend"><div v-for="item in trend" :key="item.key"><span role="img" :aria-label="`${item.label}投递 ${item.count} 次`"><span class="trend-bar" :style="{height:`${Math.max(3,item.count/maxTrend*100)}%`}"><i /><b>{{ item.count }}</b></span></span><small>{{ item.label }}</small></div></div></section>
+      <section class="card trend-panel workspace-light-surface analytics-tile" aria-labelledby="application-trend-title"><div class="section-head"><h2 id="application-trend-title">近 12 个月投递趋势</h2></div><div class="trend"><div v-for="item in trend" :key="item.key"><span role="img" :aria-label="`${item.label}投递 ${item.count} 次`"><span class="trend-bar" :style="{height:`${item.count ? Math.max(3,item.count/maxTrend*100) : 0}%`}"><i /><b>{{ item.count }}</b></span></span><small>{{ item.label }}</small></div></div></section>
     <div class="two-column">
       <section class="card distribution-card workspace-light-surface analytics-tile" aria-labelledby="stage-distribution-title">
         <h2 id="stage-distribution-title">阶段分布</h2>
@@ -164,7 +165,7 @@ function grouped(field: string) {
             <span class="donut-center" aria-hidden="true"><strong>{{ stageDistribution.total }}</strong><small>条投递</small></span>
           </div>
           <ul class="distribution-legend" aria-label="各阶段数量">
-            <li v-for="item in stageDistribution.slices" :key="item.name"><i :style="{background:item.color}" aria-hidden="true" /><span :class="{notranslate:item.name==='Offer'}" :translate="item.name==='Offer'?'no':undefined" :title="item.name">{{ item.name }}</span><strong>{{ item.count }}</strong></li>
+            <li v-for="item in stageDistribution.slices" :key="item.name"><i :style="{background:item.color}" aria-hidden="true" /><span :class="{notranslate:item.name==='Offer'}" :translate="item.name==='Offer'?'no':undefined" :title="item.name">{{ item.name }}</span><strong>{{ item.count }}</strong><small>{{ stageDistribution.total ? Math.round(item.count / stageDistribution.total * 100) : 0 }}%</small></li>
           </ul>
         </div>
       </section>
@@ -180,7 +181,7 @@ function grouped(field: string) {
             <span class="donut-center" aria-hidden="true"><strong>{{ channelDistribution.total }}</strong><small>条投递</small></span>
           </div>
           <ul v-if="channelDistribution.slices.length" class="distribution-legend" aria-label="各渠道数量">
-            <li v-for="item in channelDistribution.slices" :key="item.name"><i :style="{background:item.color}" aria-hidden="true" /><span :title="item.name">{{ item.name }}</span><strong>{{ item.count }}</strong></li>
+            <li v-for="item in channelDistribution.slices" :key="item.name"><i :style="{background:item.color}" aria-hidden="true" /><span :title="item.name">{{ item.name }}</span><strong>{{ item.count }}</strong><small>{{ channelDistribution.total ? Math.round(item.count / channelDistribution.total * 100) : 0 }}%</small></li>
           </ul>
           <p v-else class="distribution-empty">暂无数据</p>
         </div>
@@ -312,3 +313,5 @@ function grouped(field: string) {
   .distribution-legend { gap:7px; }
 }
 </style>
+
+<style src="./ProductAnalytics.presentation.css"></style>

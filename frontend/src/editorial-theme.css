@@ -1,58 +1,9 @@
 /* Shared typography and surfaces for the CareerFlow workspaces. */
 :root {
-  --font-display: "Songti SC", "Noto Serif CJK SC", SimSun, "STSong", serif;
-  --font-ui: "Inter", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
-  --font-button: var(--font-ui);
-  --color-background: #f2f0e7;
-  --color-card: #fffcf4;
-  --color-elevated: #fffdf7;
-  --color-foreground: #222f27;
-  --color-muted-foreground: #56645a;
-  --color-muted: #eeeee4;
-  --color-border: #dcded1;
-  --color-border-strong: #8d9b90;
-  --color-primary: #245a49;
-  --color-on-primary: #fffcf4;
-  --color-accent: var(--color-primary);
-  --color-ring: var(--color-primary);
-  --color-secondary: var(--color-muted-foreground);
-  --color-card-foreground: var(--color-foreground);
-  --color-avatar-background: var(--color-primary);
-  --color-avatar-border: var(--color-primary);
-  --accent: var(--color-primary);
-  --surface-selected: #e0ece2;
-  --surface-hover: #e9ede3;
-  --rail-surface: #203d33;
-  --rail-text: #e0ebe2;
-  --rail-muted: #bbd0c4;
-  --rail-current: #f8f6e9;
-  --rail-selected: #315448;
-  --paper-rule: color-mix(in srgb, var(--color-primary) 15%, transparent);
-  --seal-color: #9b4036;
   color: var(--color-foreground);
   background: var(--color-background);
 }
 :root[data-theme="dark"] {
-  --color-background: #191917;
-  --color-card: #232320;
-  --color-paper: var(--color-card);
-  --color-canvas: var(--color-background);
-  --color-elevated: #2d2d29;
-  --color-foreground: #f1eee3;
-  --color-muted-foreground: #bdbbb0;
-  --color-muted: #2a2a26;
-  --color-border: #3d3d36;
-  --color-border-strong: #807f73;
-  --color-primary: #9ad7b9;
-  --color-on-primary: #152b20;
-  --surface-selected: #2b4437;
-  --surface-hover: #30302b;
-  --rail-surface: #141412;
-  --rail-text: var(--color-foreground);
-  --rail-muted: var(--color-muted-foreground);
-  --rail-control-surface: var(--color-muted);
-  --rail-selected: #243b30;
-  --seal-color: #efa39a;
   color: var(--color-foreground);
   background: var(--color-background);
 }
@@ -98,11 +49,6 @@
 #app .sidebar .profile-entry.active { background: var(--rail-selected); }
 #app .sidebar nav button.guide-nav-item.active { color: var(--rail-active-text, var(--rail-text)); }
 #app .sidebar .guide-nav-item .nav-icon { background: transparent; }
-#app .sidebar :is(button.theme-toggle, .profile-shortcut, .admin-shortcut) {
-  color: var(--rail-text);
-  background: var(--rail-control-surface, var(--rail-selected));
-  border-color: transparent;
-}
 
 #app :is(h1, h2, .column-heading strong, .advice-title strong, .calendar-head strong, .guide-brand strong),
 body :is(dialog, .modal, .detail-modal, .edit-modal, .link-modal) h2 {
@@ -115,103 +61,23 @@ body :is(dialog, .modal, .detail-modal, .edit-modal, .link-modal) h2 {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
-#app :is(.card, .month-card, .selected-list, .settings-nav, .guide-visual-card) { border-radius: 6px; }
-#app button:not(.day):not(.quote-trigger) { border-radius: 5px; }
+#app :is(.card, .month-card, .selected-list, .settings-nav, .guide-visual-card) { border-radius: var(--radius-lg); }
 #app :is(input:not([type="checkbox"], [type="radio"]), textarea, .select-trigger) {
-  border-radius: 5px;
-}
-#app :is(.primary-action, .topbar > button, .commit-box button) {
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-}
-:root[data-theme="dark"] #app :is(.primary-action, .topbar > button, .commit-box button) {
-  color: var(--color-on-primary) !important;
-  background: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
+  border-radius: var(--radius-md);
 }
 
 /* Home agenda spacing and dates. */
-#app .home-dashboard { gap: 24px; padding-top: 20px; }
-:root #app .schedule-list article,
-:root[data-theme="dark"] #app .schedule-list article {
-  border-radius: 5px;
-  box-shadow: none;
-}
-#app .schedule-list .date-block {
-  border-inline-start: 0;
-  border-inline-end: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
-}
-#app .schedule-list .date-block strong { font-size: 20px; }
-#app .schedule-list .date-range .date-block strong { font-size: 16px; }
-#app .schedule-list .schedule-actions button { background: var(--color-card); }
-#app .schedule-copy > small { line-height: 1.6; }
-
-:root:not([data-theme="dark"]) #app button.application[class*="tone-"],
-:root[data-theme="dark"] #app button.application[class*="tone-"] {
-  --card-bg: var(--color-card);
-  border-radius: 5px;
-  background: var(--color-card) !important;
-}
-:root #app button.application[class*="tone-"]:hover { background: var(--surface-hover) !important; }
-#app .application-title strong { font-family: var(--font-display); font-size: 19px; }
-#app .application-title > span { color: var(--color-foreground); }
-#app .application .flow-node > i { --card-bg: var(--color-card); }
-@media (min-width: 821px) {
-  #app .application .flow {
-    grid-template-columns: repeat(var(--flow-slots, 1), minmax(76px, min(152px, calc(100% / var(--flow-slots, 1)))));
-  }
-}
 
 /* Calendar, mail, analytics and review use the same materials at different densities. */
-#app :is(.calendar-pane, .month-card) .calendar-head {
-  margin-block-start: 0;
-  padding-bottom: 14px;
-}
-#app :is(.calendar-pane, .month-card) .weekdays { background: var(--color-muted); }
-#app :is(.calendar-grid, .month-grid) .day {
-  border-color: var(--color-border);
-  background: var(--color-card);
-}
-#app :is(.calendar-grid, .month-grid) .day.outside { background: var(--color-muted); }
-#app :is(.calendar-grid, .month-grid) .day.selected {
-  background: var(--surface-selected);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
-}
-#app :is(.calendar-grid, .month-grid) .day.today > .day-number { color: var(--color-on-primary); }
-#app .mail-grid > :is(.inbox-panel, .compose-panel, .review-panel) {
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-}
-#app .mail-grid h3 { font-family: var(--font-display); font-size: 19px; }
-#app .mail-grid .inbox-heading { flex-wrap: wrap; }
-#app .mail-grid .inbox-heading > :first-child { flex: 1 0 auto; }
-#app .mail-grid .inbox-heading h3 { font-size: 16px; }
-#app .mail-grid .step {
-  color: var(--color-primary);
-  border: 1px solid var(--color-border);
-  background: var(--surface-selected);
-  border-radius: 4px;
-}
 #app .summary-grid article {
   border: 0;
   border-radius: 4px;
   background: var(--color-card);
 }
-#app .summary-columns .reference-answer {
-  border-inline-start: 2px solid var(--color-primary);
-  background: var(--color-muted);
-}
-#app .workbench-page { max-width: 100%; }
-#app :is(.review-card, .topic-tag, .question-answer, .guide-visual-card, .guide-demo) { border-radius: 5px; }
 #app :is(.topic-tag.selected, .admin-subnav button[aria-pressed="true"]) {
   color: var(--color-primary);
   background: var(--surface-selected);
 }
-#app .admin-shell .section-title h3 { font-family: var(--font-display); }
-#app .users-card th { background: var(--color-muted); }
 
 #app :is(dialog[class], .modal, .detail-modal, .link-modal, .edit-modal),
 body :is(dialog[class], .modal, .detail-modal, .link-modal, .edit-modal) {
@@ -268,5 +134,4 @@ body :is(dialog[class], .modal, .detail-modal, .link-modal, .edit-modal) {
   #app .sidebar nav button.active::after { background: var(--rail-marker, #9ad7b9); }
   #app .sidebar nav button.guide-nav-item { border: 0; }
   #app .sidebar .brand strong { font-size: 18px; }
-  #app .home-dashboard { padding-top: 14px; }
 }

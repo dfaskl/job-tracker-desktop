@@ -4,6 +4,7 @@ import { api } from './api'
 import { notifyInterviewSummaryUpdated, summarizeInterviewReviewsStream } from './interviewSummary'
 import { useJobTrackerStore, type JobApplication, type JobEvent } from './jobTrackerStore'
 import { confirmDialog } from './modalDialogs'
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 
 type Topic = { name: string; count: number; kind: 'project' | 'knowledge' | 'other'; summary: string; questionAnswers: { question: string; answer: string; answerStatus?: string; frequency?: number; sourceQuestions?: { question: string; eventId?: string }[] }[] }
 type Summary = { sourceKey: string; stale?: boolean; topics: Topic[] }
@@ -203,7 +204,8 @@ watch(topicEntries, entries => {
         </div>
       </div>
     </nav>
-    <div class="summary-columns" :class="{ 'reviews-collapsed': reviewsCollapsed }">
+    <WorkspaceSkeleton v-if="loading && !state" label="正在加载面试总结" layout="columns" :count="2" />
+    <div v-else class="summary-columns" :class="{ 'reviews-collapsed': reviewsCollapsed }">
       <section id="review-list-panel" class="review-column summary-pane workspace-light-surface" :class="{ 'mobile-pane-active': activePane === 'reviews' }" aria-labelledby="review-list-title">
         <div class="section-heading"><div><small>原始记录</small><h2 id="review-list-title">面试回顾</h2></div><span>{{ reviews.length }} 条</span></div>
         <div class="pane-scroll"><p v-if="!reviews.length" class="empty-state">还没有已完成且写有面试回顾的日程。完成面试后可在日程编辑中记录面试官的问题。</p>
@@ -448,3 +450,5 @@ watch(topicEntries, entries => {
   .mobile-scroll-top:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}
 }
 </style>
+
+<style src="./ProductInterviewSummary.presentation.css"></style>

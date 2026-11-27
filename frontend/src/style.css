@@ -5,83 +5,12 @@
   background: #f6f7fa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --color-primary: #535fc7;
-  --color-on-primary: #fff;
-  --color-secondary: #626879;
-  --color-accent: #535fc7;
-  --color-background: #f6f7fa;
-  --color-foreground: #202330;
-  --color-card: #ffffff;
-  --color-card-foreground: #202330;
-  --color-muted: #eff1f6;
-  --color-muted-foreground: #626879;
-  --color-border: #dfe3eb;
-  --color-border-strong: #9ba4b5;
-  --color-destructive: #dc2626;
-  --color-ring: #535fc7;
-  --color-success: #357c5f;
-  --color-warning: #a96727;
-  --color-avatar-background: #535fc7;
-  --color-avatar-foreground: #ffffff;
-  --color-avatar-border: #535fc7;
-  --page-background-image: url('/page-background-light.svg');
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px rgba(24, 32, 56, .04);
-  --shadow-lg: 0 18px 48px rgba(24, 32, 56, .16);
-  --control-height: 44px;
-  --sidebar-width: 216px;
-  --font-button: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
-  --accent: #535fc7;
-  --sidebar: #0c0d0f;
-  --sidebar-top: #181a1d;
-  --sidebar-active: linear-gradient(105deg, #292b2f, #414348);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   color: #eceef5;
   background: #101116;
-  --color-primary: #a4adff;
-  --color-on-primary: #10132b;
-  --color-secondary: #a5acbe;
-  --color-accent: #a4adff;
-  --color-background: #101116;
-  --color-foreground: #eceef5;
-  --color-card: #191b23;
-  --color-card-foreground: #eceef5;
-  --color-muted: #232631;
-  --color-muted-foreground: #a5acbe;
-  --color-border: #333847;
-  --color-border-strong: #626e86;
-  --color-destructive: #ff7770;
-  --color-ring: #a4adff;
-  --color-success: #70c09e;
-  --color-warning: #e7aa61;
-  --color-avatar-background: #30343b;
-  --color-avatar-foreground: #eceef5;
-  --color-avatar-border: #626e86;
-  --page-background-image: url('/page-background-dark.svg');
-  --color-paper: #191b23;
-  --color-canvas: #101116;
-  --color-rail: #333847;
-  --color-progress: #70c09e;
-  --color-deadline: #e2a158;
-  --color-stage: #a9a0e8;
-  --accent: #a4adff;
-  --sidebar: #080b0e;
-  --sidebar-top: #11161a;
-  --sidebar-active: linear-gradient(105deg, #292b30, #3a3b3f);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .46);
-  --shadow-float: 0 16px 38px rgba(0, 0, 0, .48);
 }
 
 * { box-sizing: border-box; }
@@ -108,7 +37,7 @@ h1, .topbar h1 { font-family: var(--font-button); letter-spacing: -.035em; }
   border-radius: var(--radius-md);
   color: var(--color-card-foreground);
   background: var(--color-card);
-  transition: border-color 80ms ease-out;
+  transition: border-color var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out;
 }
 #app :is(input, textarea, select):hover { border-color: var(--color-border-strong); }
 #app :is(input, textarea, select):focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 13%, transparent); }
@@ -127,12 +56,12 @@ h1, .topbar h1 { font-family: var(--font-button); letter-spacing: -.035em; }
 }
 #app button {
   min-height: var(--control-height);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--color-primary);
   font-family: var(--font-button);
   font-weight: 600;
   letter-spacing: 0;
-  transition: color 80ms ease-out, border-color 80ms ease-out, background-color 80ms ease-out;
+  transition: color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out;
 }
 #app button.icon-button {
   display: inline-grid;
@@ -203,16 +132,6 @@ h1, .topbar h1 { font-family: var(--font-button); letter-spacing: -.035em; }
   #app :is(button, input, textarea, select) { font-size: 16px; }
 }
 /* Career workspace visual system */
-:root {
-  --color-paper: #ffffff;
-  --color-canvas: #f6f7fa;
-  --color-rail: #dfe3eb;
-  --color-progress: #357c5f;
-  --color-deadline: #bd7532;
-  --color-stage: #6f66b6;
-  --radius-panel: 14px;
-  --shadow-float: 0 16px 38px rgba(24, 32, 56, .12);
-}
 body { background: var(--color-background); }
 :root[data-theme="dark"] #app :is(.card, .modal, .detail-modal, .link-modal, .password-dialog, .mail-help-dialog, .link-editor, .link-list article, .tool-box, .notice, .metrics-row div, .account-list article, .provider-guides > article, .mail-cards article, .application-match, .event-record, .application, .day, .calendar-pane, .month-card, .selected-card, .backup-list article, .users-card article, .empty-state, .empty, .feedback, .basic-info) {
   color: var(--color-card-foreground);
@@ -225,35 +144,6 @@ body { background: var(--color-background); }
 :root[data-theme="dark"] #app :is(.empty-state, .empty) { background-image: none; }
 #app .sidebar button.theme-toggle { color: var(--color-muted-foreground); }
 #app .sidebar button.theme-toggle:hover { color: var(--color-primary); }
-:root[data-theme="dark"] #app .home-dashboard {
-  --home-ink: var(--color-foreground);
-  --home-muted: var(--color-muted-foreground);
-  --home-paper: var(--color-card);
-  --home-line: var(--color-border);
-}
-:root[data-theme="dark"] #app :is(.timeline-column, .details-column, .member-legend, .timeline-user-card, .schedule-advice, .advice-timeline) {
-  border-color: var(--color-border);
-  color: var(--color-card-foreground);
-  background: var(--color-card);
-}
-:root[data-theme="dark"] #app :is(.timeline-user-card.is-self, .compact-advice, .column-heading > span) {
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-card));
-}
-:root[data-theme="dark"] #app :is(.summary-grid article, .registration, .health-grid > div, .registration-code, .group-manager, .group-list > span) {
-  border-color: var(--color-border);
-  color: var(--color-card-foreground);
-  background: var(--color-card);
-}
-:root[data-theme="dark"] #app .interview-list article.is-active {
-  --record-bg: color-mix(in srgb, var(--color-success) 14%, var(--color-card));
-  border-color: color-mix(in srgb, var(--color-success) 48%, var(--color-border));
-  background: var(--record-bg);
-}
-:root[data-theme="dark"] #app .interview-list article.is-ended {
-  --record-bg: color-mix(in srgb, var(--color-destructive) 12%, var(--color-card));
-  border-color: color-mix(in srgb, var(--color-destructive) 44%, var(--color-border));
-  background: var(--record-bg);
-}
 ::selection { color: #fff; background: var(--color-primary); }
 #app { min-height: 100vh; }
 #app h2 { letter-spacing: -.025em; }
@@ -267,18 +157,10 @@ body { background: var(--color-background); }
   background: color-mix(in srgb,var(--color-card) 97%,var(--color-background));
 }
 #app .card > :first-child { margin-top: 0; }
-#app :is(.primary-action, .commit-box button) {
-  border: 1px solid color-mix(in srgb,var(--color-primary) 80%,#062f49);
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  box-shadow: 0 5px 14px color-mix(in srgb,var(--color-primary) 18%,transparent);
-}
-#app :is(.primary-action, .commit-box button):not(:disabled):hover { background: color-mix(in srgb,var(--color-primary) 88%,#062f49); }
 #app :is(.feedback.success, .global-operation-toast.success) { border-left: 4px solid var(--color-progress); }
 #app :is(.feedback.danger, .global-operation-toast.danger) { border-left: 4px solid var(--color-destructive); }
 #app :is(.empty-state, .empty) { background: color-mix(in srgb,var(--color-background) 48%,#fff); }
 #app :is(.workspace > .grid, .audit-scroll, .user-scroll, .review-panel, .backup-list) { scrollbar-color: color-mix(in srgb,var(--color-primary) 34%,transparent) transparent; }
-#app :is(.metrics-row, .metrics, .summary-grid) strong { font-family: var(--font-button); font-variant-numeric: tabular-nums; }
 #app :is(.mail-grid, .calendar-layout, .settings-grid, .admin-grid, .two-column) { isolation: isolate; }
 #app :is(.mail-grid, .calendar-layout, .settings-grid, .admin-grid) > * { min-width: 0; }
 @media (max-width: 820px) {
@@ -288,29 +170,10 @@ body { background: var(--color-background); }
 /* Page-specific workspace language */
 #app :is(.application-overview,.calendar-overview,.mail-page,.admin-shell) { color:var(--color-foreground); }
 #app :is(.workspace>.grid,.calendar-layout,.mail-grid,.settings-grid,.admin-grid) { scrollbar-color:color-mix(in srgb,var(--color-primary) 35%,#cad7df) transparent; }
-#app :is(.event-chip,.backup-list article,.users-card article) { transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease; }
-#app :is(.event-chip,.backup-list article,.users-card article):hover { border-color:color-mix(in srgb,var(--color-primary) 42%,var(--color-border)); box-shadow:0 5px 16px rgba(23,75,79,.07); }
-#app :is(.application,.event-chip) { border-radius:10px; }
-#app :is(.calendar-pane,.month-card) { background:var(--color-paper); }
-#app :is(.calendar-grid,.month-grid) { border-color:var(--color-rail); }
-#app :is(.calendar-grid,.month-grid) .day { background:color-mix(in srgb,var(--color-paper) 96%,var(--color-background)); }
-#app :is(.calendar-grid,.month-grid) .day:not(:disabled):hover { background:color-mix(in srgb,var(--color-primary) 5%,#fff); }
-#app :is(.calendar-grid,.month-grid) .day.selected { box-shadow:inset 0 0 0 2px var(--color-primary); }
-#app .mail-toolbar { padding-left:14px; border-left:3px solid var(--color-primary); }
-#app .source-panel { border-top-color:var(--color-primary); }
-#app .review-panel { border-top-color:var(--color-progress); }
-#app .source-panel>textarea { background:linear-gradient(to bottom,transparent 31px,color-mix(in srgb,var(--color-foreground) 5%,transparent) 32px); background-size:100% 32px; line-height:32px; }
 #app .step { border-radius:50%; font-family:"Fira Code",monospace; }
-#app .settings-grid :is(.data-card,.backup-card,.api-card) { box-shadow:0 8px 24px rgba(23,75,79,.055); }
-#app .settings-grid .data-card { border-top-color:var(--color-primary); }
-#app .settings-grid .backup-card { border-top-color:var(--color-progress); }
-#app .settings-grid .api-card { border-top-color:var(--color-deadline); }
-#app .admin-head { padding-left:14px; border-left:3px solid var(--color-primary); }
 #app .summary-grid article { position:relative; overflow:hidden; border-top-color:var(--color-primary); }
 #app .summary-grid article::after { content:""; position:absolute; right:-18px; bottom:-28px; width:62px; height:62px; border:1px solid color-mix(in srgb,var(--color-primary) 18%,transparent); border-radius:50%; }
 #app :is(.section-kicker,.eyebrow) { letter-spacing:.06em; }
-#app :is(.section-head,.panel-title,.calendar-head) h2,
-#app :is(.section-head,.panel-title,.calendar-head) h3 { text-wrap:balance; }
 #app .feedback { border-left:3px solid currentColor; box-shadow:var(--shadow-sm); }
 
 /* Night theme surface normalization: remove light-mode fills left in scoped components. */
@@ -363,33 +226,6 @@ body { background: var(--color-background); }
   color: var(--color-card-foreground) !important;
   background: var(--color-muted) !important;
   background-image: none !important;
-}
-:root[data-theme="dark"] #app :is(
-  .selected-card > h2,
-  .schedule-copy > small,
-  .schedule-copy p b,
-  .date-block,
-  .date-range > .date-block
-) {
-  border-color: var(--color-border) !important;
-  color: var(--color-muted-foreground) !important;
-  background: var(--color-muted) !important;
-}
-:root[data-theme="dark"] #app .team-timeline-list article em {
-  border-color: color-mix(in srgb, var(--member-color) 46%, var(--color-border)) !important;
-  color: var(--color-card-foreground) !important;
-  background: color-mix(in srgb, var(--member-color) 16%, var(--color-muted)) !important;
-}
-:root[data-theme="dark"] #app .team-timeline-list article em strong {
-  color: color-mix(in srgb, var(--member-color) 65%, var(--color-foreground)) !important;
-}
-:root[data-theme="dark"] #app :is(.calendar-grid, .month-grid) .day {
-  color: var(--color-card-foreground) !important;
-  background: var(--color-card) !important;
-}
-:root[data-theme="dark"] #app :is(.calendar-grid, .month-grid) .day:not(:disabled):hover,
-:root[data-theme="dark"] #app :is(.calendar-grid, .month-grid) .day.muted {
-  background: var(--color-muted) !important;
 }
 :root[data-theme="dark"] #app .day-events > i {
   color: color-mix(in srgb, var(--event-color) 68%, var(--color-foreground)) !important;
@@ -450,7 +286,6 @@ body { background: var(--color-background); }
 }
 @media(max-width:820px){
   #app .mail-toolbar,#app .admin-head { padding-left:10px; }
-  #app :is(.event-chip,.backup-list article,.users-card article):hover { box-shadow:none; }
 }
 
 /* Teleported overlays live under <body>, outside #app, so theme them explicitly. */
@@ -512,78 +347,12 @@ body { background: var(--color-background); }
   border-color: var(--color-border) !important;
 }
 
-:root[data-theme="dark"] #app .schedule-actions > i {
-  padding: 5px 10px !important;
-  border: 1px solid #fff7e8 !important;
-  color: var(--color-on-primary) !important;
-  background: var(--color-primary) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .34) !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
-  text-shadow: none !important;
-}
-
-:root[data-theme="dark"] #app .selected-list {
-  border-color: var(--color-border) !important;
-  color: var(--color-card-foreground) !important;
-  background: var(--color-card) !important;
-}
-:root[data-theme="dark"] #app .selected-list > h3 {
-  border-color: var(--color-border) !important;
-  color: var(--color-foreground) !important;
-  background: var(--color-card) !important;
-}
-:root[data-theme="dark"] #app .selected-list .selected-scroll {
-  background: var(--color-card) !important;
-  scrollbar-color: var(--color-border-strong) transparent;
-}
-:root[data-theme="dark"] #app .selected-list article {
-  border-color: var(--event-color) !important;
-  color: var(--color-card-foreground) !important;
-  background: color-mix(in srgb, var(--event-color) 11%, var(--color-muted)) !important;
-  background-image: none !important;
-}
-:root[data-theme="dark"] #app .selected-list .event-main strong {
-  color: var(--color-foreground) !important;
-}
-:root[data-theme="dark"] #app .home-dashboard :is(.schedule-heading > strong,.confirmation-list article > div:first-child strong) { color:#f1f4f8 !important; }
-:root[data-theme="dark"] #app .home-dashboard :is(.schedule-copy p,.date-block small,.confirmation-list article > div:first-child span) { color:#c2cad5 !important; }
-:root[data-theme="dark"] #app .home-dashboard .date-block strong { color:#e5eaf1 !important; }
-:root[data-theme="dark"] #app .selected-list .event-main .event-title-link strong,
-:root[data-theme="dark"] #app .selected-list .event-main .event-title-link span {
-  color: var(--color-primary) !important;
-}
-:root[data-theme="dark"] #app .selected-list .event-main span {
-  color: var(--color-muted-foreground) !important;
-}
-:root[data-theme="dark"] #app .selected-list .empty {
-  border-color: var(--color-border) !important;
-  color: var(--color-muted-foreground) !important;
-  background: var(--color-muted) !important;
-}
-
 @media (min-width: 1251px) and (min-height: 620px) {
   html:has(#app .admin-page-shell),
   body:has(#app .admin-page-shell) {
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
-  }
-
-  #app .admin-page-shell,
-  #app .admin-content {
-    height: 100dvh !important;
-    max-height: 100dvh;
-    min-height: 0;
-    overflow: hidden !important;
-  }
-
-  #app .admin-shell {
-    height: 100%;
-    max-height: 100%;
-    min-height: 0;
-    overflow: hidden;
   }
 }
 
@@ -630,15 +399,6 @@ body { background: var(--color-background); }
     overflow: hidden;
     overscroll-behavior: none;
   }
-
-  #app:has(.mail-page-shell),
-  #app:has(.mail-page-shell) .app-stage,
-  #app:has(.mail-page-shell) .product-shell {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
 }
 
 @media (min-width: 821px) and (min-height: 620px) {
@@ -648,28 +408,10 @@ body { background: var(--color-background); }
     overflow: hidden;
     overscroll-behavior: none;
   }
-
-  #app:has(.application-page),
-  #app:has(.application-page) .app-stage,
-  #app:has(.application-page) .product-shell {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
 }
 html:has(#app .interview-summary-page),
 body:has(#app .interview-summary-page) {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-}
-
-#app:has(.interview-summary-page),
-#app:has(.interview-summary-page) .app-stage,
-#app:has(.interview-summary-page) .product-shell {
-  height: 100dvh;
-  max-height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
 }

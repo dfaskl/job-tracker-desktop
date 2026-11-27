@@ -111,6 +111,8 @@ function eventCompany(event: JobEvent) {
 }
 </script>
 
+<style src="./EventCalendar.presentation.css"></style>
+
 <template>
   <section v-if="store.user.value" class="calendar-overview">
     <div v-if="overdue.length" class="overdue-alert"><strong>{{ overdue.length }} 项日程已过期</strong><span>请在启用隔离写入后标记为完成或错过。</span></div>

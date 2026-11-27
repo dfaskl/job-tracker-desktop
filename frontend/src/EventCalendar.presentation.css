@@ -1,0 +1,176 @@
+/* Page-owned presentation. Scoped to the active workspace to protect cached pages. */
+
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-pane,.month-card) { background:var(--color-paper); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid,.month-grid) { border-color:var(--color-rail); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid,.month-grid) .day { background:color-mix(in srgb,var(--color-paper) 96%,var(--color-background)); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid,.month-grid) .day:not(:disabled):hover { background:color-mix(in srgb,var(--color-primary) 5%,#fff); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid,.month-grid) .day.selected { box-shadow:inset 0 0 0 2px var(--color-primary); }
+#app :where(.product-shell[data-page="calendar"]) :is(.section-head,.panel-title,.calendar-head) h2,#app :where(.product-shell[data-page="calendar"]) :is(.section-head,.panel-title,.calendar-head) h3 { text-wrap:balance; }
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day {
+  color: var(--color-card-foreground);
+  background: var(--color-card);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day:not(:disabled):hover, :root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day.muted {
+  background: var(--color-muted);
+}
+
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list {
+  border-color: var(--color-border);
+  color: var(--color-card-foreground);
+  background: var(--color-card);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list > h3 {
+  border-color: var(--color-border);
+  color: var(--color-foreground);
+  background: var(--color-card);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .selected-scroll {
+  background: var(--color-card);
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list article {
+  color: var(--color-card-foreground);
+  background-image: none;
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .event-main strong {
+  color: var(--color-foreground);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .event-main .event-title-link strong,
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .event-main .event-title-link span {
+  color: var(--color-primary);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .event-main span {
+  color: var(--color-muted-foreground);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list .empty {
+  border-color: var(--color-border);
+  color: var(--color-muted-foreground);
+  background: var(--color-muted);
+}
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day { border-radius: 0; }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day.today > .day-number { background: var(--color-primary); border-radius: 6px; }
+#app :where(.product-shell[data-page="calendar"]) .calendar-head { border-color: var(--color-border); }
+@media (max-width: 480px) {
+  #app :where(.product-shell[data-page="calendar"]) .calendar-pane .calendar-head { flex-direction: column; align-items: stretch; gap: 12px; }
+}
+@media (max-width: 480px) {
+  #app :where(.product-shell[data-page="calendar"]) .calendar-pane .calendar-head > div { justify-content: space-between; }
+}
+@media (max-width: 480px) {
+  #app :where(.product-shell[data-page="calendar"]) .calendar-pane .calendar-head :is(strong, button, span) { white-space: nowrap; }
+}
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox .calendar-layout { gap:var(--workspace-inset); border-top: 1px solid var(--color-border); }
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox :is(.calendar-pane, .selected-list) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox .selected-list { border-left: 1px solid var(--color-border); }
+#app :where(.product-shell[data-page="calendar"]) .selected-list article,
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list article {
+  margin: 0; padding: 15px 2px; border: 0; border-bottom: 1px solid var(--color-border);
+  border-radius: 0; background: transparent;
+}
+#app :where(.product-shell[data-page="calendar"]) .selected-list article::before { content: ""; width: 3px; align-self: stretch; flex: none; background: var(--event-color); }
+#app :where(.product-shell[data-page="calendar"]) .selected-list .selected-scroll { padding-inline: 16px; }
+@media (max-width: 900px) {
+  #app :where(.product-shell[data-page="calendar"]) .event-sandbox .selected-list { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="calendar"]) .selected-list article {
+  border-color: var(--color-border);
+  background: transparent;
+}
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox .calendar-layout,
+#app :where(.product-shell[data-page="calendar"]) .event-sandbox .selected-list,
+#app :where(.product-shell[data-page="calendar"]) .selected-list article,
+#app :where(.product-shell[data-page="calendar"]) .selected-list > h3,
+#app :where(.product-shell[data-page="calendar"]) .calendar-pane .calendar-head { border: 0; }
+#app :where(.product-shell[data-page="calendar"]) .selected-list { gap: 8px; }
+#app :where(.product-shell[data-page="calendar"]) .selected-list article { border-radius: 9px; }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-pane, .month-card) .calendar-head {
+  margin-block-start: 0;
+  padding-bottom: 14px;
+}
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-pane, .month-card) .weekdays { background: var(--color-muted); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day {
+  border-color: var(--color-border);
+  background: var(--color-card);
+}
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day.outside { background: var(--color-muted); }
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day.selected {
+  background: var(--surface-selected);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+#app :where(.product-shell[data-page="calendar"]) :is(.calendar-grid, .month-grid) .day.today > .day-number { color: var(--color-on-primary); }
+#app .product-shell[data-page="calendar"] .calendar-pane { overflow: hidden; }
+/* The month grid and the agenda are separate work surfaces with shared dimensions. */
+#app .product-shell[data-page="calendar"] :is(.calendar-pane, .month-card, .selected-list, .selected-card) {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-panel);
+}
+#app .product-shell[data-page="calendar"] .calendar-layout { gap: var(--workspace-gap); margin-top: 12px; }
+#app .product-shell[data-page="calendar"] .calendar-head {
+  min-height: 64px;
+  padding: 16px 18px;
+  margin: 0;
+  gap: 12px;
+  background: var(--color-card);
+}
+#app .product-shell[data-page="calendar"] .calendar-head strong { font-size: 22px; }
+#app .product-shell[data-page="calendar"] .weekdays {
+  padding-block: 10px;
+  color: var(--color-muted-foreground);
+  background: var(--color-muted);
+  font-size: 12px;
+}
+#app .product-shell[data-page="calendar"] :is(.calendar-grid, .month-grid) .day {
+  border-color: var(--color-border);
+  background: var(--color-card);
+}
+#app .product-shell[data-page="calendar"] :is(.calendar-grid, .month-grid) .day.selected { background: var(--surface-selected); }
+#app .product-shell[data-page="calendar"] :is(.calendar-grid, .month-grid) .day.outside { opacity: .55; background: var(--color-muted); }
+#app .product-shell[data-page="calendar"] .selected-list > h3 {
+  padding: 20px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--color-foreground);
+}
+#app .product-shell[data-page="calendar"] .selected-scroll { padding: 0 16px 20px; }
+#app .product-shell[data-page="calendar"] .selected-list article {
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--event-color);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+}
+#app .product-shell[data-page="calendar"] .selected-list article::before { content: none; }
+#app .product-shell[data-page="calendar"] .event-main { width: 100%; min-width: 0; gap: 6px; }
+#app .product-shell[data-page="calendar"] .event-main :is(strong, span) { overflow-wrap: anywhere; }
+#app .product-shell[data-page="calendar"] .event-actions {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#app .product-shell[data-page="calendar"] .event-actions > b { margin-inline-end: auto; }
+#app .product-shell[data-page="calendar"] .selected-list .empty {
+  display: grid;
+  min-height: 150px;
+  padding: 20px;
+  place-content: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+@media (min-width: 1101px) {
+  #app .product-shell[data-page="calendar"] .calendar-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 350px);
+  }
+}
+@media (max-width: 680px) {
+  #app .product-shell[data-page="calendar"] .calendar-head { flex-wrap: wrap; padding: 14px; }
+  #app .product-shell[data-page="calendar"] .calendar-head > div { gap: 6px; }
+  #app .product-shell[data-page="calendar"] .calendar-head strong { font-size: 20px; }
+}

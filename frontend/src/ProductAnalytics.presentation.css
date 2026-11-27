@@ -1,0 +1,92 @@
+/* Page-owned presentation. Scoped to the active workspace to protect cached pages. */
+
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list article.is-active {
+  --record-bg: color-mix(in srgb, var(--color-success) 14%, var(--color-card));
+  border-color: color-mix(in srgb, var(--color-success) 48%, var(--color-border));
+  background: var(--record-bg);
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list article.is-ended {
+  --record-bg: color-mix(in srgb, var(--color-destructive) 12%, var(--color-card));
+  border-color: color-mix(in srgb, var(--color-destructive) 44%, var(--color-border));
+  background: var(--record-bg);
+}
+#app :where(.product-shell[data-page="stats"]) :is(.metrics-row, .metrics, .summary-grid) strong { font-family: var(--font-button); font-variant-numeric: tabular-nums; }
+#app :where(.product-shell[data-page="stats"]) :is(.metrics, .summary-grid) article { box-shadow: none; background: var(--color-card); border: 1px solid var(--color-border); border-radius: 10px; }
+#app :where(.product-shell[data-page="stats"]) .metrics article strong { font-size: 30px; font-weight: 600; }
+#app :where(.product-shell[data-page="stats"]) :is(.metrics, .summary-grid) small { color: var(--color-muted-foreground); font-size: 12px; }
+#app :where(.product-shell[data-page="stats"]) .interview-list { gap: 0; }
+#app :where(.product-shell[data-page="stats"]) .interview-list article,
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list article {
+  --record-bg: var(--color-card); padding: 14px 4px; border: 0; border-bottom: 1px solid var(--color-border);
+  border-radius: 0; background: transparent;
+}
+#app :where(.product-shell[data-page="stats"]) .interview-list article.is-active { --record-bg: var(--color-card); }
+#app :where(.product-shell[data-page="stats"]) .interview-list article.is-ended { --record-bg: var(--color-card); }
+@media (max-width: 640px) {
+  #app :where(.product-shell[data-page="stats"]) .interview-list { grid-template-columns: 1fr; }
+}
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list article { background: transparent; border-color: var(--color-border); }
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list article > p { color: var(--color-muted-foreground); }
+:root[data-theme="dark"] #app :where(.product-shell[data-page="stats"]) .interview-list .compact-node { background: transparent; }
+#app :where(.product-shell[data-page="stats"]) .interview-panel > header { border-bottom: 0; }
+#app :where(.product-shell[data-page="stats"]) .interview-list article { border-color: var(--color-border); }
+/* Data tiles use the same surface, with semantic color reserved for chart marks. */
+#app .product-shell[data-page="stats"] .analytics-layout {
+  gap: var(--workspace-gap);
+  padding-block: var(--space-lg);
+}
+#app .product-shell[data-page="stats"] .analytics-main { gap: var(--workspace-gap); }
+#app .product-shell[data-page="stats"] .analytics-layout .analytics-tile {
+  padding: var(--workspace-panel-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-panel);
+}
+#app .product-shell[data-page="stats"] .metrics,
+#app .product-shell[data-page="stats"] .two-column { gap: var(--workspace-gap); }
+#app .product-shell[data-page="stats"] .metrics article { min-height: 130px; gap: 12px; }
+#app .product-shell[data-page="stats"] .metrics strong { font-size: clamp(30px, 2.6vw, 42px); }
+#app .product-shell[data-page="stats"] .metrics article > span { font-size: 13px; font-weight: 500; }
+#app .product-shell[data-page="stats"] .distribution-card h2 { margin-bottom: 20px; font-size: 18px; }
+#app .product-shell[data-page="stats"] .distribution-content { gap: 20px; }
+#app .product-shell[data-page="stats"] .distribution-legend { gap: 12px; }
+#app .product-shell[data-page="stats"] .distribution-legend li {
+  grid-template-columns: 9px minmax(0, 1fr) auto 34px;
+  gap: 8px;
+}
+#app .product-shell[data-page="stats"] .distribution-legend small {
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+#app .product-shell[data-page="stats"] .donut-center { box-shadow: none; background: var(--color-card); }
+#app .product-shell[data-page="stats"] .trend { gap: 8px; }
+#app .product-shell[data-page="stats"] .trend i {
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(to top, var(--color-primary), color-mix(in srgb, var(--color-primary) 70%, var(--color-card)));
+  box-shadow: none;
+}
+#app .product-shell[data-page="stats"] .interview-list { gap: 10px; }
+#app .product-shell[data-page="stats"] .interview-list article {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+}
+#app .product-shell[data-page="stats"] .interview-list article > p { color: var(--color-muted-foreground); }
+#app .product-shell[data-page="stats"] .interview-list .compact-node > small { font-size: 10px; color: var(--color-muted-foreground); }
+#app .product-shell[data-page="stats"] .interview-empty {
+  display: grid;
+  min-height: 140px;
+  place-content: center;
+  color: var(--color-muted-foreground);
+  text-align: center;
+}
+@media (min-width: 1600px) {
+  #app .product-shell[data-page="stats"] .analytics-layout { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #app .product-shell[data-page="stats"] .analytics-main { grid-column: span 3; }
+  #app .product-shell[data-page="stats"] .interview-panel { grid-column: span 2; }
+}
+#app .product-shell[data-page="stats"] .trend .trend-bar { min-height: 0; }

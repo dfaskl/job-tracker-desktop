@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { api, apiCached, ApiError } from './api'
 import { type JobApplication, useJobTrackerStore } from './jobTrackerStore'
@@ -481,7 +482,7 @@ function preventImplicitSubmit(event: KeyboardEvent) {
           </div>
         </div></div>
         <div class="mail-list-region" :aria-busy="syncing||processingBatch">
-          <div v-if="syncing" class="inbox-loading" role="status" aria-live="polite"><span class="inbox-spinner" aria-hidden="true"></span><strong>正在收取邮件</strong><small>新邮件会自动出现在这里</small></div>
+          <WorkspaceSkeleton v-if="syncing" label="正在收取邮件" :count="3" />
           <div v-else class="mail-cards" aria-label="待处理邮件">
             <article v-for="mail in visibleMail" :key="mail.id" :class="{selected:!selectingMail&&selectedMailId===mail.id,'mail-card-queued': batchIds.has(mail.id)}">
               <label v-if="selectingMail" class="mail-check-row">
@@ -756,3 +757,5 @@ textarea, select { width: 100%; padding: 12px 14px; border: 1px solid #d4dbea; b
 .duplicate-note { padding-inline-start:12px; border-inline-start:2px solid var(--color-warning); }
 .result-form input[type="datetime-local"] { font-variant-numeric:tabular-nums; }
 </style>
+
+<style src="./MailRecognition.presentation.css"></style>

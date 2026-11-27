@@ -222,6 +222,8 @@ git -c http.proxy= -c https.proxy= ls-remote origin refs/heads/main
 
 ### UI 与交互偏好
 
+- 全局设计 Token 的维护入口为 `frontend/src/design-tokens.css`。页面专属样式归入对应 `*.presentation.css` 并限定到 `.product-shell[data-page]`；新增调整应优先修改页面所属文件。共享加载占位使用 `WorkspaceSkeleton.vue`。完整归属及验收尺寸见 `DESIGN.md`。
+
 - 前端视觉规范见根目录 `DESIGN.md`，参考 awesome-design-md 的 Linear / Cal.com；原始参考和 MIT 许可证在 `docs/design-references/`。
 - 工作区优先使用连续列表、分栏、标题和细分隔线；首页日程和投递记录可以按条目使用低对比卡片，其他栏目避免大量嵌套卡片。布局覆盖样式在 `frontend/src/workspace-layout.css`。
 - 投递记录卡片在明暗主题下均以当前类别色从左向右渐变，卡片整体颜色应易于区分，同时保持文字可读。

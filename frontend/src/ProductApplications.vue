@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { api, apiCached, invalidateApiCache } from './api'
 import { summarizeInterviewReviews } from './interviewSummary'
@@ -432,7 +433,8 @@ async function removeEvent(item:JobEvent){
   </div>
 </Teleport>
 <section class="card workspace">
-  <div v-if="store.user.value&&filtered.length" ref="applicationGrid" class="grid" :style="{ '--flow-slots': flowSlots }">
+  <WorkspaceSkeleton v-if="!store.initialized.value && store.loading.value" label="正在加载投递记录" :count="4" />
+  <div v-else-if="store.user.value&&filtered.length" ref="applicationGrid" class="grid" :style="{ '--flow-slots': flowSlots }">
     <button v-for="row in visibleRows" :key="row.item.id" v-memo="[row, highlightedApplicationId === row.item.id]" :data-application-id="row.item.id" class="application workspace-light-surface workspace-light-tilt" :class="[`tone-${row.tone}`, { 'application-arrival': highlightedApplicationId === row.item.id }]" @click="selected=row.item">
       <div class="application-overview"><div class="application-title"><strong>{{text(row.item.company,'未填写公司')}}</strong><i>·</i><span>{{text(row.item.position,'未填写岗位')}}</span><i>·</i><small>{{text(row.item.city,'地点未填')}}</small><i>·</i><small>{{text(row.item.channel,'渠道未填')}}</small></div><span v-if="String(row.item.notes||'').trim()" class="application-note" :title="text(row.item.notes)"><b>备注：</b>{{text(row.item.notes)}}</span><em v-if="row.health" :class="`health-${row.health?.tone}`">{{row.health?.label}} · {{row.health?.days}}天</em></div>
       <div class="flow" aria-label="投递流程"><span v-for="(node,index) in row.nodes" :key="`${node.label}-${index}`" class="flow-node" :class="[node.kind,`flow-${node.style}`]"><i>{{node.icon}}</i><b :title="node.label">{{node.label}}</b><small :title="node.at">{{node.at}}</small></span></div>
@@ -644,3 +646,5 @@ async function removeEvent(item:JobEvent){
 .application-overview > .health-watch { color: var(--color-warning); }
 .application-overview > .health-risk { color: var(--color-destructive); }
 </style>
+
+<style src="./ProductApplications.presentation.css"></style>

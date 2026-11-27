@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseSelect from './BaseSelect.vue'
 import { jsonFetch } from './api'
@@ -168,7 +169,7 @@ function relativeDate(value:string){if(!value)return '从未活跃';const time=D
         <div v-if="overview.audit.length" class="audit-pagination"><button class="secondary" :disabled="auditPage<=1" @click="auditPage--">上一页</button><span>第 {{auditPage}} / {{auditPages}} 页 · 共 {{overview.audit.length}} 条</span><button class="secondary" :disabled="auditPage>=auditPages" @click="auditPage++">下一页</button></div>
       </section>
     </template>
-    <div v-else-if="loading" class="card loading-panel">正在读取管理员数据…</div>
+    <WorkspaceSkeleton v-else-if="loading" label="正在读取管理员数据" layout="columns" :count="2" />
     <p v-if="message" class="success feedback" role="status">{{message}}</p><p v-if="error" class="danger feedback" role="alert">{{error}}</p>
 
     <Teleport to="body">
@@ -501,3 +502,5 @@ function relativeDate(value:string){if(!value)return '从未活跃';const time=D
   .user-row-expanded .table-actions button { min-width:44px; min-height:44px; }
 }
 </style>
+
+<style src="./AdminDashboard.presentation.css"></style>

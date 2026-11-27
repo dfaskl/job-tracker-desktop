@@ -272,3 +272,5 @@ onBeforeUnmount(() => {
   .profile-section :deep(:is(.data-card, .mail-account-card, .backup-card)) { padding: 16px; }
 }
 </style>
+
+<style src="./ProductSettingsWorkspace.presentation.css"></style>

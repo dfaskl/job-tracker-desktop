@@ -191,3 +191,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
  .guide-page .guide-copy { grid-template-rows:auto auto; height:auto; min-height:0; }
 .guide-page .guide-copy :is(h1,p) { display:block; max-height:none; }
 </style>
+
+<style scoped>
+.guide-visual-card, .guide-demo { border-radius: var(--radius-lg); }
+.guide-header { padding-block: var(--space-md); }
+</style>

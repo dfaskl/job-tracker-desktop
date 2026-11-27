@@ -6,6 +6,7 @@ import { dailyQuotes } from './dailyQuotes'
 import { useJobTrackerStore, type JobApplication, type JobEvent } from './jobTrackerStore'
 import { confirmDialog } from './modalDialogs'
 import HomeScheduleCat from './HomeScheduleCat.vue'
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 
 type Page = 'applications' | 'calendar' | 'mail' | 'stats'
 type TimelineEntry = { id:string; label:string; date:string; start:string; end:string; status:'normal'|'tight'|'conflict'; flexible:boolean; showWindow:boolean; windowStart?:string; windowEnd?:string }
@@ -498,7 +499,8 @@ watch([adviceSignature,()=>store.user.value?.email],([signature])=>syncScheduleA
 onUnmounted(()=>{stopScheduleClock();stopTimelineEntrance();stopScheduleMotion();reducedMotion.removeEventListener('change',stopTimelineEntrance);reducedMotion.removeEventListener('change',stopScheduleMotion);window.removeEventListener('focus',updateScheduleClock);window.removeEventListener('storage',syncQuoteCursor);if(adviceTimer)clearTimeout(adviceTimer);if(messageTimer)clearTimeout(messageTimer)})</script>
 
 <template>
-  <div v-if="store.user.value" class="home-dashboard">
+  <WorkspaceSkeleton v-if="!store.initialized.value && store.loading.value" label="正在加载日程" layout="columns" :count="2" />
+  <div v-else-if="store.user.value" class="home-dashboard">
     <section class="dashboard-panel">
       <section class="timeline-column team-timeline home-optical-surface" aria-labelledby="team-timeline-title">
         <div class="column-heading"><div><strong id="team-timeline-title">{{sharedGroupName||'我的'}}日程时间轴</strong></div><span>{{timelineMembers.length}} 人 · {{teamTimeline.length}} 项</span></div>
@@ -597,3 +599,5 @@ onUnmounted(()=>{stopScheduleClock();stopTimelineEntrance();stopScheduleMotion()
   <p v-if="message" class="feedback success">{{message}}</p><p v-if="error||store.error.value" class="feedback danger" role="alert">{{error||store.error.value}}</p>
 </template>
 <style scoped src="./ProductHome.css"></style>
+
+<style src="./ProductHome.presentation.css"></style>

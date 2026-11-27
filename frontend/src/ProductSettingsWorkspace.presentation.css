@@ -1,0 +1,52 @@
+/* Page-owned presentation. Scoped to the active workspace to protect cached pages. */
+
+#app :where(.product-shell[data-page="profile"]) .settings-grid :is(.data-card,.backup-card,.api-card) { box-shadow:0 8px 24px rgba(23,75,79,.055); }
+#app :where(.product-shell[data-page="profile"]) .settings-grid .data-card { border-top-color:var(--color-primary); }
+#app :where(.product-shell[data-page="profile"]) .settings-grid .backup-card { border-top-color:var(--color-progress); }
+#app :where(.product-shell[data-page="profile"]) .settings-grid .api-card { border-top-color:var(--color-deadline); }
+#app :where(.product-shell[data-page="profile"]) .profile-workspace { padding-top: 24px; }
+#app :where(.product-shell[data-page="profile"]) :is(.settings-column, .settings-grid) .card { box-shadow: var(--shadow-panel); }
+@media (max-width: 820px) {
+  #app :where(.product-shell[data-page="profile"]) .profile-workspace { padding-top: 16px; }
+}
+#app :where(.product-shell[data-page="profile"]) .profile-workspace { width: min(1540px, 100%); }
+#app :where(.product-shell[data-page="profile"]) .settings-column { gap: 0; }
+#app :where(.product-shell[data-page="profile"]) .settings-column > .card,
+#app :where(.product-shell[data-page="profile"]) .settings-column > :is(section, div).card { margin: 0; padding: 26px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; box-shadow: none; }
+#app :where(.product-shell[data-page="profile"]) .settings-column > :is(section, div).card { margin-bottom: 8px; padding-block: 18px; border: 0; }
+#app :where(.product-shell[data-page="profile"]) .resume-entry,
+#app :where(.product-shell[data-page="profile"]) .resume-preview-entry { padding-block: 12px; }
+#app .product-shell[data-page="profile"] .profile-section.workspace-light-surface { padding-inline: clamp(12px, 1.6vw, 24px); }
+/* Settings retain their expanded sections with a consistent form rhythm. */
+#app .product-shell[data-page="profile"] .profile-workspace { padding-block: var(--space-lg) var(--space-xl); }
+#app .product-shell[data-page="profile"] .settings-nav {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-panel);
+}
+#app .product-shell[data-page="profile"] .settings-nav a {
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+}
+#app .product-shell[data-page="profile"] .profile-section.workspace-light-surface {
+  gap: 16px;
+  padding: var(--workspace-panel-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-panel);
+}
+#app .product-shell[data-page="profile"] .profile-section > .card {
+  padding: 20px;
+  border-radius: var(--radius-md);
+}
+#app .product-shell[data-page="profile"] .profile-section :is(label, .field) { line-height: 1.6; }
+#app .product-shell[data-page="profile"] .profile-section :is(input, textarea, .select-trigger) {
+  border-radius: var(--radius-md);
+}
+@media (max-width: 680px) {
+  #app .product-shell[data-page="profile"] .profile-section.workspace-light-surface { padding: 16px; }
+  #app .product-shell[data-page="profile"] .settings-nav a { font-size: 12px; }
+}

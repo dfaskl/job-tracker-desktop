@@ -108,3 +108,12 @@ async function switchMode() {
 .login-help { margin-top:12px; text-align:center; }
 .login-help p { margin:4px 0; color:#d6d3d1; font-size:13px; }
 </style>
+
+<style scoped>
+#login-page .entry-inner { max-width: 400px; }
+#login-page .entry-heading { margin-bottom: 28px; }
+#login-page .entry-inner form { gap: 18px; }
+#login-page .login-entry input { border-radius: var(--radius-md); }
+#login-page .login-submit { border-radius: var(--radius-md); }
+#login-page .source-link { border-radius: var(--radius-md); }
+</style>

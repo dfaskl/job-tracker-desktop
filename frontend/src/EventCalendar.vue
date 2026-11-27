@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useJobTrackerStore } from './jobTrackerStore'
 import EditorDialog from './EditorDialog.vue'
@@ -383,6 +384,7 @@ async function remove(item: EventItem) {
       <strong>{{ sandbox.message }}</strong><span>日程写入与职位 CRUD 共用同一套隔离测试库开关。</span>
     </div>
 
+    <WorkspaceSkeleton v-else-if="!store.initialized.value && store.loading.value" label="正在加载日程" layout="columns" :count="2" />
     <template v-else-if="sandbox?.enabled">
 <p v-if="message" class="success">{{ message }}</p>
       <div class="calendar-view-toggle" role="group" aria-label="日程视图">
@@ -410,7 +412,7 @@ async function remove(item: EventItem) {
         </div>
 
         <aside class="selected-list workspace-light-surface">
-          <h3>{{ mobileAgenda ? '本月待办' : selectedDate + ' 的日程' }}</h3>
+          <h3 aria-live="polite">{{ mobileAgenda ? '本月待办' : selectedDate + ' 的日程' }}</h3>
           <div :key="mobileAgenda ? 'agenda' : selectedDate" class="selected-scroll">
             <p v-if="mobileAgenda && !displayedDayGroups.length" class="empty">本月没有待办日程。</p>
             <template v-for="group in displayedDayGroups" :key="group.key">
@@ -573,3 +575,5 @@ select, textarea { width: 100%; padding: 12px 14px; border: 1px solid #d4dbea; b
 .is-agenda .event-actions { flex:none; }
 .agenda-day { margin:14px 0 0; color:var(--color-muted-foreground); }
 </style>
+
+<style src="./EventCalendar.presentation.css"></style>
