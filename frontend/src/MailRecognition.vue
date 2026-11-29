@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, reactive
 import { api, apiCached, ApiError } from './api'
 import { type JobApplication, useJobTrackerStore } from './jobTrackerStore'
 import BaseSelect from './BaseSelect.vue'
+import type { SelectOption } from './BaseSelect.vue'
 import ScheduleTimeModeNotice from './ScheduleTimeModeNotice.vue'
 import { formatShanghaiDateTime, shanghaiDateKey } from './shanghaiTime'
 import { validateScheduleTime } from './scheduleValidation'
@@ -92,6 +93,36 @@ const rankedApplications = computed(() => store.applications.value.slice().sort(
 ))
 const recommendedApplications = computed(() => rankedApplications.value.filter(isRecommendedApplication))
 const otherApplications = computed(() => rankedApplications.value.filter(item => !isRecommendedApplication(item)))
+const applicationProgress = computed(() => {
+  const latest = new Map<string, (typeof store.events.value)[number]>()
+  const deadline = (event: (typeof store.events.value)[number]) => String(event.endsAt || event.end || event.startsAt || event.start || event.date || '')
+  for (const event of store.events.value) {
+    if (!event.applicationId || event.abandoned || event.missed) continue
+    const previous = latest.get(event.applicationId)
+    if (!previous || deadline(event) > deadline(previous)) latest.set(event.applicationId, event)
+  }
+  return new Map(store.applications.value.map(item => {
+    const terminalStatus = ['未通过', '已放弃', '已结束'].includes(String(item.status || '')) ? String(item.status) : item.stage === '已结束' ? '已结束' : ''
+    const terminal = Boolean(terminalStatus)
+    const offer = item.stage === 'Offer' || item.status === '已通过'
+    const event = latest.get(item.id)
+    const badge = terminal ? terminalStatus : offer ? 'Offer' : String(event?.title || event?.type || item.stage || '已投递')
+    const stage = terminal ? 'stopped' : offer ? 'offer' : event?.type || item.stage
+    const token = ({ '面试': 'interview', '测评': 'assessment', '笔试': 'test', 'Offer': 'offer', '未通过': 'stopped', stopped: 'stopped', offer: 'offer' } as Record<string, string>)[String(stage)] || 'applied'
+    return [item.id, { badge, badgeColor: `var(--stage-${token})` }] as const
+  }))
+})
+const applicationOptions = computed<SelectOption[]>(() => {
+  const option = (item: JobApplication, recommended = false): SelectOption => ({
+    value: item.id,
+    label: `${recommended ? `★ ${matchPercent(item)}%｜` : ''}${item.company} · ${item.position}`,
+    group: terminalNotice.value ? undefined : recommended ? '★ 高匹配推荐' : '其他已有投递',
+    ...applicationProgress.value.get(item.id)
+  })
+  return terminalNotice.value
+    ? [{ value: '', label: '请选择已有投递（不会新建）' }, ...rankedApplications.value.map(item => option(item))]
+    : [{ value: '', label: '不关联，新建一条投递' }, ...recommendedApplications.value.map(item => option(item, true)), ...otherApplications.value.map(item => option(item))]
+})
 const canCreateSchedule = computed(() => Boolean(result.startsAt))
 const actionSummary = computed(() => hasResult.value
   ? terminalNotice.value
@@ -533,7 +564,7 @@ function preventImplicitSubmit(event: KeyboardEvent) {
           <span v-if="hasResult" class="match-badge">{{ matchedApplication ? '已匹配现有投递' : '将新建投递' }}</span>
         </div>
         <form v-if="hasResult" class="result-form" :inert="saving" @submit.prevent="saveResult" @keydown.enter="preventImplicitSubmit">
-          <label class="wide application-match"><span>{{terminalNotice?'关联要结束的已有投递':'关联已有投递'}}</span><BaseSelect v-model="selectedApplicationId" :options="terminalNotice ? [{value:'',label:'请选择已有投递（不会新建）'},...rankedApplications.map(item=>({value:item.id,label:`${item.company} · ${item.position}`}))] : [{value:'',label:'不关联，新建一条投递'},...recommendedApplications.map(item=>({value:item.id,label:`★ ${matchPercent(item)}%｜${item.company} · ${item.position}`,group:'★ 高匹配推荐'})),...otherApplications.map(item=>({value:item.id,label:`${item.company} · ${item.position}`,group:'其他已有投递'}))]" /><small>{{terminalNotice ? (matchedApplication ? '确认后只会把这条投递标记为已结束，不会创建日程。' : '结束类通知不能新建投递或日程，请选择一条已有投递。') : matchedApplication ? '按所选类型添加日程，投递阶段随日程自动计算。' : '未自动匹配时可手动选择；新建投递后，有效时间也会自动生成关联日程。'}}</small></label>
+          <label class="wide application-match"><span>{{terminalNotice?'关联要结束的已有投递':'关联已有投递'}}</span><BaseSelect v-model="selectedApplicationId" :options="applicationOptions" /><small>{{terminalNotice ? (matchedApplication ? '确认后只会把这条投递标记为已结束，不会创建日程。' : '结束类通知不能新建投递或日程，请选择一条已有投递。') : matchedApplication ? '按所选类型添加日程，投递阶段随日程自动计算。' : '未自动匹配时可手动选择；新建投递后，有效时间也会自动生成关联日程。'}}</small></label>
           <div v-if="terminalNotice" class="terminal-notice wide" role="status"><AppIcon name="info" :size="18" /><div><strong>邮件可能表示招聘流程已结束或岗位不匹配</strong><span>已关闭日程录入。请确认是否要结束关联投递。</span></div></div>
           <label><span>公司 *</span><input v-model="result.company" maxlength="120" required /></label>
           <label><span>岗位 *</span><input v-model="result.position" maxlength="160" required /></label>
