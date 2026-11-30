@@ -147,6 +147,35 @@
 }
 #app .product-shell[data-page="home"] .team-timeline .timeline-scroll { margin-top: 8px; }
 #app .product-shell[data-page="home"] .team-timeline .timeline-list { padding-top: 24px; padding-bottom: 4px; }
+#app .product-shell[data-page="home"] .team-timeline-list { column-gap: 20px; }
+#app .product-shell[data-page="home"] .team-timeline-list::before { content: none; }
+#app .product-shell[data-page="home"] .timeline-day { position: relative; flex: none; }
+#app .product-shell[data-page="home"] .timeline-day::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--day-color);
+}
+#app .product-shell[data-page="home"] .timeline-day-date {
+  display: block;
+  height: 13px;
+  text-align: center;
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+#app .product-shell[data-page="home"] .timeline-day-items { display: flex; align-items: flex-start; }
+#app .product-shell[data-page="home"] .timeline-day .team-timeline-node { grid-template-rows: 18px auto; }
+#app .product-shell[data-page="home"] .timeline-day article:nth-child(n) i {
+  background: var(--day-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--day-color) 55%, var(--color-card));
+}
+#app .product-shell[data-page="home"] .timeline-day article.conflict i {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--day-color) 55%, var(--color-card)), 0 0 0 5px color-mix(in srgb, var(--color-destructive) 32%, transparent);
+}
+#app .product-shell[data-page="home"] .timeline-day .team-node-warning { top: -3px; }
 #app .product-shell[data-page="home"] .team-timeline-list article em {
   max-width: 240px;
   border-radius: var(--radius-md);
