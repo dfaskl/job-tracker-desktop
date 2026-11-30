@@ -269,7 +269,8 @@ const timelineDays = computed(() => {
     if (!groups.has(item.date)) groups.set(item.date, { date: item.date, color: colors[groups.size % colors.length], items: [] })
     groups.get(item.date)!.items.push(item)
   }
-  return [...groups.values()]
+  const days = [...groups.values()]
+  return days.map((day, index) => ({ ...day, nextColor: days[index + 1]?.color }))
 })
 watch([teamTimelineList, timelineEntrancePending], ([list, pending]) => {
   if (!list || !pending) return
@@ -516,7 +517,7 @@ onUnmounted(()=>{stopScheduleClock();stopTimelineEntrance();stopScheduleMotion()
         <div v-if="timelineMembers.length" class="member-legend" aria-label="小组成员颜色图例"><span v-for="member in timelineMembers" :key="member.email"><i :style="{'--member-color':member.color}" aria-hidden="true"></i><b>{{member.name}}</b><small>{{member.events.length}} 项</small></span></div>
         <div v-if="teamTimeline.length" class="timeline-scroll">
           <div ref="teamTimelineList" class="timeline-list team-timeline-list">
-            <div v-for="day in timelineDays" :key="day.date" class="timeline-day" :style="{'--day-color':day.color}" role="group" :aria-label="`${day.date} 的日程`">
+            <div v-for="day in timelineDays" :key="day.date" class="timeline-day" :style="{'--day-color':day.color,'--next-day-color':day.nextColor}" role="group" :aria-label="`${day.date} 的日程`">
               <time class="timeline-day-date" :datetime="day.date">{{day.date.slice(5).replace('-','月')+'日'}}</time>
               <div class="timeline-day-items">
                 <article v-for="item in day.items" :key="item.id" :class="{conflict:item.conflict}" :style="{'--member-color':item.color}" :aria-label="`${item.name}，${item.date} ${item.start}，${item.label}${item.conflict?'，与小组其他日程冲突':''}`">

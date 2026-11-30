@@ -147,7 +147,7 @@
 }
 #app .product-shell[data-page="home"] .team-timeline .timeline-scroll { margin-top: 8px; }
 #app .product-shell[data-page="home"] .team-timeline .timeline-list { padding-top: 24px; padding-bottom: 4px; }
-#app .product-shell[data-page="home"] .team-timeline-list { column-gap: 20px; }
+#app .product-shell[data-page="home"] .team-timeline-list { --timeline-day-gap: 20px; column-gap: var(--timeline-day-gap); }
 #app .product-shell[data-page="home"] .team-timeline-list::before { content: none; }
 #app .product-shell[data-page="home"] .timeline-day { position: relative; flex: none; }
 #app .product-shell[data-page="home"] .timeline-day::before {
@@ -156,9 +156,19 @@
   top: 18px;
   inset-inline: 0;
   height: 3px;
-  border-radius: 999px;
   background: var(--day-color);
 }
+#app .product-shell[data-page="home"] .timeline-day:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 100%;
+  width: var(--timeline-day-gap);
+  height: 3px;
+  background: linear-gradient(90deg, var(--day-color), var(--next-day-color));
+}
+#app .product-shell[data-page="home"] .timeline-day:first-child::before { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+#app .product-shell[data-page="home"] .timeline-day:last-child::before { border-start-end-radius: 999px; border-end-end-radius: 999px; }
 #app .product-shell[data-page="home"] .timeline-day-date {
   display: block;
   height: 13px;
