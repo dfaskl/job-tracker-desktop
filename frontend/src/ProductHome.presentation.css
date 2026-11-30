@@ -147,13 +147,19 @@
 }
 #app .product-shell[data-page="home"] .team-timeline .timeline-scroll { margin-top: 8px; }
 #app .product-shell[data-page="home"] .team-timeline .timeline-list { padding-top: 24px; padding-bottom: 4px; }
-#app .product-shell[data-page="home"] .team-timeline-list { --timeline-day-gap: 20px; column-gap: var(--timeline-day-gap); }
+#app .product-shell[data-page="home"] .team-timeline-list {
+  --timeline-day-gap: 20px;
+  --timeline-date-height: 30px;
+  --timeline-date-gap: 12px;
+  --timeline-axis-top: calc(var(--timeline-date-height) + var(--timeline-date-gap) + 5px);
+  column-gap: var(--timeline-day-gap);
+}
 #app .product-shell[data-page="home"] .team-timeline-list::before { content: none; }
 #app .product-shell[data-page="home"] .timeline-day { position: relative; flex: none; }
 #app .product-shell[data-page="home"] .timeline-day::before {
   content: '';
   position: absolute;
-  top: 18px;
+  top: var(--timeline-axis-top);
   inset-inline: 0;
   height: 3px;
   background: var(--day-color);
@@ -161,7 +167,7 @@
 #app .product-shell[data-page="home"] .timeline-day:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 18px;
+  top: var(--timeline-axis-top);
   left: 100%;
   width: var(--timeline-day-gap);
   height: 3px;
@@ -170,11 +176,23 @@
 #app .product-shell[data-page="home"] .timeline-day:first-child::before { border-start-start-radius: 999px; border-end-start-radius: 999px; }
 #app .product-shell[data-page="home"] .timeline-day:last-child::before { border-start-end-radius: 999px; border-end-end-radius: 999px; }
 #app .product-shell[data-page="home"] .timeline-day-date {
-  display: block;
-  height: 13px;
+  display: table;
+  width: max-content;
+  height: var(--timeline-date-height);
+  margin: 0 auto var(--timeline-date-gap);
+  padding: 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--day-color) 50%, var(--color-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--day-color) 18%, var(--color-card));
   text-align: center;
-  color: var(--color-foreground);
-  font-weight: 600;
+  color: color-mix(in srgb, var(--day-color) 30%, var(--color-foreground));
+  font-family: 'YouYuan', '幼圆', 'Yuanti SC', 'Arial Rounded MT Bold', ui-rounded, var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  -webkit-text-stroke: .3px currentColor;
+  line-height: 20px;
+  letter-spacing: .03em;
+  white-space: nowrap;
 }
 #app .product-shell[data-page="home"] .timeline-day-items { display: flex; align-items: flex-start; }
 #app .product-shell[data-page="home"] .timeline-day .team-timeline-node { grid-template-rows: 18px auto; }
