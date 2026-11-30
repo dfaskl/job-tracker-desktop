@@ -136,6 +136,9 @@
 #app .product-shell[data-page="home"] .dashboard-panel {
   padding-inline: clamp(20px, 1.6vw, 32px);
 }
+#app .product-shell[data-page="home"] .dashboard-panel:has(> .team-timeline) {
+  padding-top: clamp(20px, 1.6vw, 32px);
+}
 #app .product-shell[data-page="home"] .dashboard-panel > .team-timeline {
   padding: var(--workspace-panel-padding);
   border-radius: var(--radius-lg);
@@ -180,6 +183,7 @@
 }
 @media (max-width: 680px) {
   #app .product-shell[data-page="home"] .dashboard-panel { padding-inline: 12px; }
+  #app .product-shell[data-page="home"] .dashboard-panel:has(> .team-timeline) { padding-top: 12px; }
   #app .product-shell[data-page="home"] .schedule-list article { padding: 16px; }
   #app .product-shell[data-page="home"] .schedule-meta > p { white-space: normal; }
   #app .product-shell[data-page="home"] .schedule-actions { gap: 8px; }
