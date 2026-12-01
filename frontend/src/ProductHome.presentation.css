@@ -87,7 +87,7 @@
 #app :where(.product-shell[data-page="home"]) .member-legend > span { overflow: visible; }
 #app :where(.product-shell[data-page="home"]) .member-legend i { box-sizing: border-box; width: 12px; height: 12px; flex-basis: 12px; margin-left: 2px; }
 #app :where(.product-shell[data-page="home"]) .schedule-advice { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; }
-#app :where(.product-shell[data-page="home"]) .confirmation-panel { padding: 0 0 24px; background: transparent; }
+#app :where(.product-shell[data-page="home"]) .confirmation-panel { padding: 20px 0 24px; background: transparent; }
 #app :where(.product-shell[data-page="home"]) .confirmation-panel .empty { margin-top: 12px; padding: 14px 0; border-radius: 0; background: transparent; }
 @media (max-width: 820px) {
   #app :where(.product-shell[data-page="home"]) .dashboard-panel { padding: 0; }
