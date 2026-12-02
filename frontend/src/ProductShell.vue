@@ -6,7 +6,7 @@ import { profileToggleDestination } from './profileNavigation'
 import { useJobTrackerStore } from './jobTrackerStore'
 import { api } from './api'
 
-type Page = 'home' | 'applications' | 'calendar' | 'mail' | 'stats' | 'interview-summary' | 'profile' | 'admin' | 'guide'
+type Page = 'home' | 'applications' | 'calendar' | 'mail' | 'stats' | 'interview-summary' | 'offers' | 'profile' | 'admin' | 'guide'
 
 const pages: { id: Page; label: string; icon: string }[] = [
   { id: 'home', label: '首页', icon: 'home' },
@@ -15,6 +15,7 @@ const pages: { id: Page; label: string; icon: string }[] = [
   { id: 'mail', label: '邮件识别', icon: 'mail' },
   { id: 'stats', label: '统计', icon: 'stats' },
   { id: 'interview-summary', label: '面试总结', icon: 'file-text' },
+  { id: 'offers', label: 'Offer 对比', icon: 'award' },
   { id: 'admin', label: '管理员', icon: 'shield' },
 ]
 
@@ -25,6 +26,7 @@ const pageComponents: Record<Page, Component> = {
   mail: defineAsyncComponent(() => import('./MailRecognition.vue')),
   stats: defineAsyncComponent(() => import('./ProductAnalytics.vue')),
   'interview-summary': defineAsyncComponent(() => import('./ProductInterviewSummary.vue')),
+  offers: defineAsyncComponent(() => import('./ProductOfferComparison.vue')),
   profile: defineAsyncComponent(() => import('./ProductSettingsWorkspace.vue')),
   admin: defineAsyncComponent(() => import('./AdminDashboard.vue')),
   guide: defineAsyncComponent(() => import('./UserGuide.vue')),
@@ -361,7 +363,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <nav id="primary-navigation" ref="primaryNavigation" aria-label="主要导航">
+      <nav id="primary-navigation" ref="primaryNavigation" :style="{ '--mobile-nav-count': String(navigationItems.length) }" aria-label="主要导航">
         <span class="nav-active-indicator" :style="navIndicatorStyle" aria-hidden="true"></span>
         <button
           v-for="item in navigationItems"
@@ -811,7 +813,7 @@ nav button.active:hover { background: transparent; }
     display: grid;
     width: 100%;
     min-height: calc(58px + env(safe-area-inset-bottom));
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--mobile-nav-count, 8), minmax(0, 1fr));
     align-content: center;
     gap: 2px;
     padding: 4px 6px calc(4px + env(safe-area-inset-bottom));

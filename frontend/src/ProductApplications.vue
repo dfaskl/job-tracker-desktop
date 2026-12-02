@@ -350,6 +350,10 @@ async function quickUpdate(stage:string,status:string){
   Object.assign(form,{company:selected.value.company||'',position:selected.value.position||'',city:selected.value.city||'',channel:selected.value.channel||'其他',appliedDate:selected.value.appliedDate||today(),notes:selected.value.notes||'',stage,status})
   await saveApplication()
 }
+function openOfferWorkbench(){
+  selected.value = null
+  window.location.hash = '/offers'
+}
 async function removeApplication(){
   const item=selected.value;if(!item||!await confirmDialog(`确认删除“${item.company} / ${item.position}”及其关联日程吗？`,{title:'删除投递记录',confirmText:'删除',tone:'danger'}))return
   busy.value=true;error.value='';message.value=''
@@ -486,7 +490,8 @@ async function removeEvent(item:JobEvent){
     <div v-if="!store.readOnly.value" class="actions detail-actions">
       <button class="secondary detail-btn" :disabled="busy" @click="openEdit(selected)"><AppIcon name="edit" :size="15" /><span>编辑</span></button>
       <button class="primary-action detail-btn" :disabled="busy" @click="openEvent()"><AppIcon name="plus" :size="15" /><span>新增日程</span></button>
-      <button class="offer detail-btn" :disabled="busy" @click="quickUpdate('Offer','已通过')">Offer</button>
+      <button v-if="selected.stage === 'Offer' || selected.status === '已通过'" type="button" class="secondary detail-btn" @click="openOfferWorkbench"><AppIcon name="award" :size="15" /><span>Offer 对比</span></button>
+      <button v-else class="offer detail-btn" :disabled="busy" @click="quickUpdate('Offer','已通过')">Offer</button>
       <button class="abandon detail-btn" :disabled="busy" @click="quickUpdate('已结束','已放弃')">放弃</button>
       <button class="reject detail-btn" :disabled="busy" @click="quickUpdate('已结束','未通过')">未通过</button>
       <button class="danger-outline push-right icon-button" :disabled="busy" aria-label="删除投递" title="删除投递" @click="removeApplication"><AppIcon name="trash" :size="16" /></button>

@@ -20,6 +20,7 @@ describe('application routes', () => {
 
   it('falls back only for unknown pages', () => {
     expect(resolveRequestedRoute('#/guide', '')).toBe('guide')
+    expect(resolveRequestedRoute('#/offers', '')).toBe('offers')
     expect(resolveRequestedRoute('#/unknown', '')).toBe('home')
   })
 })
