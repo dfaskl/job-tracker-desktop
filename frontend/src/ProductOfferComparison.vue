@@ -32,6 +32,55 @@ const message = ref('')
 const showWeights = ref(false)
 const editorOpen = ref(false)
 const editingId = ref('')
+const aiPanelOpen = ref(true)
+const offerSourceText = ref('')
+const selectedMailId = ref('')
+const recognizing = ref(false)
+const aiError = ref('')
+const aiSummary = ref('')
+const aiWarnings = ref<string[]>([])
+
+type OfferAiResult = {
+  company?: string
+  position?: string
+  city?: string
+  baseMonthly?: number | null
+  months?: number | null
+  bonusAnnual?: number | null
+  signOnBonus?: number | null
+  signOnYears?: number | null
+  equityAnnual?: number | null
+  subsidyMonthly?: number | null
+  insuranceRate?: number | null
+  probationRate?: number | null
+  workSchedule?: string
+  deadline?: string
+  pros?: string
+  cons?: string
+  notes?: string
+  warnings?: string[]
+}
+
+const offerMailKeywordPattern = /offer|录用|意向|薪资|薪酬|定薪|谈薪|sp|ssp/i
+
+const mailSelectOptions = computed(() => {
+  const sorted = [...store.mailInbox.value.messages].sort((left, right) => {
+    const leftLikely = offerMailKeywordPattern.test(`${left.subject} ${left.body}`) ? 1 : 0
+    const rightLikely = offerMailKeywordPattern.test(`${right.subject} ${right.body}`) ? 1 : 0
+    return rightLikely - leftLikely
+  })
+  return [
+    { value: '', label: sorted.length ? '选择一封已同步邮件（或直接下方粘贴）' : '暂无待处理邮件，可直接粘贴正文' },
+    ...sorted.map(mail => {
+      const likely = offerMailKeywordPattern.test(`${mail.subject} ${mail.body}`)
+      return {
+        value: String(mail.id),
+        label: `${mail.subject || '无主题邮件'} · ${mail.sender}`,
+        badge: likely ? '疑似 Offer' : undefined,
+      }
+    }),
+  ]
+})
 
 const weights = reactive<OfferWeights>({ ...DEFAULT_OFFER_WEIGHTS })
 const offers = ref<OfferRecord[]>([])
@@ -149,6 +198,88 @@ async function persist(successText = '') {
   }
 }
 
+function resetAiPanel(openByDefault: boolean) {
+  aiPanelOpen.value = openByDefault
+  offerSourceText.value = ''
+  selectedMailId.value = ''
+  recognizing.value = false
+  aiError.value = ''
+  aiSummary.value = ''
+  aiWarnings.value = []
+}
+
+function onPickMail(mailId: string) {
+  selectedMailId.value = mailId
+  aiError.value = ''
+  if (!mailId) return
+  const mail = store.mailInbox.value.messages.find(item => String(item.id) === mailId)
+  if (!mail) return
+  offerSourceText.value = `主题：${mail.subject || ''}\n发件人：${mail.sender || ''}\n\n${mail.body || ''}`.trim()
+}
+
+function matchApplicationByCompany(company: string) {
+  const normalized = company.trim().toLowerCase()
+  if (!normalized) return null
+  const exactOffer = store.applications.value.find(
+    app => (app.stage === 'Offer' || app.status === '已通过') && String(app.company || '').trim().toLowerCase() === normalized
+  )
+  if (exactOffer) return exactOffer
+  return store.applications.value.find(
+    app => String(app.company || '').trim().toLowerCase() === normalized
+  ) || null
+}
+
+async function recognizeOfferEmail() {
+  const body = offerSourceText.value.trim()
+  if (!body) {
+    aiError.value = '请先选择邮件或粘贴 Offer 邮件正文'
+    return
+  }
+  recognizing.value = true
+  aiError.value = ''
+  aiSummary.value = ''
+  aiWarnings.value = []
+  try {
+    const extracted = await api<OfferAiResult>('/api/poc/ai-sandbox/recognize-offer', {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    })
+    const filled: string[] = []
+    if (extracted.company?.trim()) {
+      draft.company = extracted.company.trim()
+      filled.push('公司')
+      if (!draft.applicationId) {
+        const matched = matchApplicationByCompany(draft.company)
+        if (matched) draft.applicationId = matched.id
+      }
+    }
+    if (extracted.position?.trim()) { draft.position = extracted.position.trim(); filled.push('岗位') }
+    if (extracted.city?.trim()) { draft.city = extracted.city.trim(); filled.push('城市') }
+    if (typeof extracted.baseMonthly === 'number' && Number.isFinite(extracted.baseMonthly)) { draft.baseMonthly = extracted.baseMonthly; filled.push('月薪') }
+    if (typeof extracted.months === 'number' && Number.isFinite(extracted.months)) { draft.months = extracted.months; filled.push('薪资月数') }
+    if (typeof extracted.bonusAnnual === 'number' && Number.isFinite(extracted.bonusAnnual)) { draft.bonusAnnual = extracted.bonusAnnual; filled.push('年终奖') }
+    if (typeof extracted.signOnBonus === 'number' && Number.isFinite(extracted.signOnBonus)) { draft.signOnBonus = extracted.signOnBonus; filled.push('签字费') }
+    if (typeof extracted.signOnYears === 'number' && Number.isFinite(extracted.signOnYears)) { draft.signOnYears = extracted.signOnYears }
+    if (typeof extracted.equityAnnual === 'number' && Number.isFinite(extracted.equityAnnual)) { draft.equityAnnual = extracted.equityAnnual; filled.push('股票/期权') }
+    if (typeof extracted.subsidyMonthly === 'number' && Number.isFinite(extracted.subsidyMonthly)) { draft.subsidyMonthly = extracted.subsidyMonthly; filled.push('月均补贴') }
+    if (typeof extracted.insuranceRate === 'number' && Number.isFinite(extracted.insuranceRate)) { draft.insuranceRate = extracted.insuranceRate; filled.push('五险一金') }
+    if (typeof extracted.probationRate === 'number' && Number.isFinite(extracted.probationRate)) { draft.probationRate = extracted.probationRate; filled.push('试用期比例') }
+    if (extracted.workSchedule?.trim()) { draft.workSchedule = extracted.workSchedule.trim(); filled.push('工作制') }
+    if (extracted.deadline?.trim()) { draft.deadline = extracted.deadline.trim(); filled.push('截止日') }
+    if (extracted.pros?.trim()) { draft.pros = extracted.pros.trim(); filled.push('亮点') }
+    if (extracted.cons?.trim()) { draft.cons = extracted.cons.trim(); filled.push('顾虑') }
+    if (extracted.notes?.trim()) { draft.notes = extracted.notes.trim(); filled.push('备注') }
+    aiWarnings.value = (extracted.warnings || []).filter(Boolean)
+    aiSummary.value = filled.length
+      ? `已提取并填充 ${filled.length} 项字段（${filled.join('、')}），请核对下方表单后保存。`
+      : '未从正文提取到明确的薪酬或岗位字段，请确认内容是否包含 Offer 信息。'
+  } catch (cause) {
+    aiError.value = cause instanceof Error ? cause.message : 'Offer 邮件识别失败'
+  } finally {
+    recognizing.value = false
+  }
+}
+
 function openCreate(seed?: Partial<OfferRecord>) {
   editingId.value = ''
   Object.assign(draft, createEmptyOffer(seed))
@@ -158,6 +289,8 @@ function openCreate(seed?: Partial<OfferRecord>) {
     city: seed?.scores?.city ?? 7,
     team: seed?.scores?.team ?? 7,
   }
+  resetAiPanel(true)
+  if (!store.mailInbox.value.messages.length) void store.refreshMailInbox()
   error.value = ''
   editorOpen.value = true
 }
@@ -175,6 +308,8 @@ function openEdit(offer: OfferRecord) {
   editingId.value = offer.id
   Object.assign(draft, createEmptyOffer(offer))
   draft.scores = { ...offer.scores }
+  resetAiPanel(false)
+  if (!store.mailInbox.value.messages.length) void store.refreshMailInbox()
   error.value = ''
   editorOpen.value = true
 }
@@ -701,6 +836,50 @@ onActivated(() => {
           </div>
 
           <div class="editor-scroll">
+            <section class="offer-ai-panel">
+              <div class="offer-ai-head">
+                <div class="offer-ai-title">
+                  <AppIcon name="sparkles" :size="15" />
+                  <strong>邮件 / 谈薪文本智能识别</strong>
+                </div>
+                <button type="button" class="secondary tiny-action" @click="aiPanelOpen = !aiPanelOpen">
+                  {{ aiPanelOpen ? '收起' : '展开识别' }}
+                </button>
+              </div>
+              <div v-if="aiPanelOpen" class="offer-ai-body">
+                <label v-if="store.mailInbox.value.messages.length" class="ai-field">
+                  <span>从已同步邮箱选择（可选）</span>
+                  <BaseSelect :model-value="selectedMailId" :options="mailSelectOptions" @update:model-value="onPickMail" />
+                </label>
+                <label class="ai-field">
+                  <span>Offer 邮件或谈薪记录正文</span>
+                  <textarea
+                    v-model="offerSourceText"
+                    rows="3"
+                    maxlength="100000"
+                    placeholder="粘贴录用邮件、意向书或 HR 谈薪聊天记录，AI 将自动提取公司、岗位、薪资、签字费、补贴、截止日期等字段……"
+                  ></textarea>
+                </label>
+                <div class="offer-ai-actions">
+                  <button type="button" class="primary-action tiny-action" :disabled="recognizing || !offerSourceText.trim()" @click="recognizeOfferEmail">
+                    <AppIcon name="sparkles" :size="14" />
+                    <span>{{ recognizing ? '正在识别提取…' : 'AI 识别并填充字段' }}</span>
+                  </button>
+                  <button v-if="offerSourceText" type="button" class="secondary tiny-action" :disabled="recognizing" @click="offerSourceText = ''; selectedMailId = ''; aiError = ''; aiSummary = ''; aiWarnings = []">
+                    清空文本
+                  </button>
+                </div>
+                <p v-if="aiSummary" class="ai-summary" role="status">{{ aiSummary }}</p>
+                <div v-if="aiWarnings.length" class="ai-warnings" role="status">
+                  <div v-for="warning in aiWarnings" :key="warning" class="ai-warning-item">
+                    <AppIcon name="alert-triangle" :size="13" />
+                    <span>{{ warning }}</span>
+                  </div>
+                </div>
+                <p v-if="aiError" class="ai-error" role="alert">{{ aiError }}</p>
+              </div>
+            </section>
+
             <fieldset class="editor-group">
               <legend>基本信息</legend>
               <div class="form-grid">
@@ -1413,6 +1592,92 @@ onActivated(() => {
   overflow-y: auto;
   padding-right: 4px;
   scrollbar-width: thin;
+}
+.offer-ai-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-card));
+}
+.offer-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.offer-ai-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--color-foreground);
+}
+.offer-ai-title svg {
+  color: var(--color-primary);
+}
+.offer-ai-body {
+  display: grid;
+  gap: 10px;
+}
+.ai-field {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.ai-field textarea {
+  width: 100%;
+  min-height: 76px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.offer-ai-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ai-summary {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, var(--color-border));
+  border-radius: var(--radius-sm);
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-card));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ai-warnings {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 32%, var(--color-border));
+  border-radius: var(--radius-sm);
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-card));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ai-warning-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ai-warning-item svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ai-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-destructive) 30%, var(--color-border));
+  border-radius: var(--radius-sm);
+  color: var(--color-destructive);
+  background: color-mix(in srgb, var(--color-destructive) 8%, var(--color-card));
+  font-size: 12px;
 }
 .editor-group {
   display: grid;

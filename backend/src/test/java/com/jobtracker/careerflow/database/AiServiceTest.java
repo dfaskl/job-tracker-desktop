@@ -298,4 +298,50 @@ class AiServiceTest {
         String input = resumeRequest.path("messages").get(1).path("content").asText();
         assertThat(input).contains("internship-1", "project-1");
     }
+
+    @Test
+    void sanitizesOfferRecognitionFieldsAndPreservesNullsForOmittedNumbers() throws Exception {
+        ApplicationService sandbox = mock(ApplicationService.class);
+        when(sandbox.status()).thenReturn(new ApplicationService.SandboxStatus(true, true, true, "已开启"));
+        AiService service = service(new MockEnvironment(), sandbox);
+        ObjectMapper mapper = new ObjectMapper();
+
+        var parsed = service.offerRecognition(mapper.readTree("""
+            {
+              "company": " 星河科技 ",
+              "position": "前端开发工程师",
+              "city": "上海",
+              "baseMonthly": "26000",
+              "months": 15,
+              "bonusAnnual": null,
+              "signOnBonus": 30000,
+              "signOnYears": 2,
+              "equityAnnual": 40000,
+              "subsidyMonthly": 1500,
+              "insuranceRate": null,
+              "probationRate": 80,
+              "workSchedule": "10-8-5",
+              "deadline": "2026-12-10",
+              "pros": "全额公积金与餐补",
+              "cons": "试用期八折",
+              "notes": "请于 12 月 10 日前确认",
+              "warnings": ["年终奖与绩效挂钩"]
+            }
+            """));
+
+        assertThat(parsed.path("company").asText()).isEqualTo("星河科技");
+        assertThat(parsed.path("baseMonthly").asDouble()).isEqualTo(26000.0);
+        assertThat(parsed.path("months").asDouble()).isEqualTo(15.0);
+        assertThat(parsed.path("bonusAnnual").isNull()).isTrue();
+        assertThat(parsed.path("insuranceRate").isNull()).isTrue();
+        assertThat(parsed.path("signOnBonus").asDouble()).isEqualTo(30000.0);
+        assertThat(parsed.path("signOnYears").asInt()).isEqualTo(2);
+        assertThat(parsed.path("probationRate").asInt()).isEqualTo(80);
+        assertThat(parsed.path("deadline").asText()).isEqualTo("2026-12-10");
+        assertThat(parsed.path("warnings").get(0).asText()).isEqualTo("年终奖与绩效挂钩");
+
+        var badDate = service.offerRecognition(mapper.readTree("{\"deadline\":\"2026/12/10\",\"probationRate\":10}"));
+        assertThat(badDate.path("deadline").asText()).isEmpty();
+        assertThat(badDate.path("probationRate").asInt()).isEqualTo(50);
+    }
 }

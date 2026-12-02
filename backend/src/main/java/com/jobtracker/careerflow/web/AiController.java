@@ -109,6 +109,24 @@ public class AiController {
         }
     }
 
+    @PostMapping("/recognize-offer")
+    public ResponseEntity<?> recognizeOffer(
+        @CookieValue(value = AuthController.COOKIE_NAME, required = false) String token,
+        @RequestBody RecognitionRequest body,
+        HttpServletRequest request
+    ) {
+        if (!sameOrigin(request)) return error(HttpStatus.FORBIDDEN, "请求来源无效");
+        try {
+            Optional<LegacyUser> user = authController.authenticatedUser(token);
+            if (user.isEmpty()) return error(HttpStatus.UNAUTHORIZED, "请先登录");
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(
+                sandboxService.recognizeOffer(user.get().email(), body == null ? null : body.body())
+            );
+        } catch (Exception exception) {
+            return mapException("recognize-offer", exception);
+        }
+    }
+
     @PostMapping("/normalize-application")
     public ResponseEntity<?> normalizeApplication(
         @CookieValue(value = AuthController.COOKIE_NAME, required = false) String token,

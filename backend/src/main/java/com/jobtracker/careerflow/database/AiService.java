@@ -199,6 +199,130 @@ public class AiService {
         );
     }
 
+    public JsonNode recognizeOffer(String email, String offerText) throws Exception {
+        requireCalls();
+        String body = offerText == null ? "" : offerText.trim();
+        if (body.isEmpty()) throw new AiValidationException("请先粘贴 Offer 邮件或谈薪内容");
+        if (body.length() > 100_000) throw new AiValidationException("Offer 文本不能超过 100000 个字符");
+        enforceRateLimit(email);
+
+        ConfigRow config;
+        try (Connection connection = openConnection()) {
+            long userId = sandboxUserId(connection, email);
+            config = configRow(connection, userId)
+                .filter(value -> value.encryptedApiKey() != null)
+                .orElseThrow(() -> new AiValidationException("请先在个人主页配置大模型 API Key"));
+        }
+        requireEncryption();
+        String apiKey = crypto.decrypt(
+            encryptionKey(), config.encryptedApiKey(), config.iv(), config.authTag()
+        );
+        URI endpoint = endpointPolicy.endpoint(config.apiUrl());
+        String content = callOfferRecognition(endpoint, apiKey, config.model(), body);
+        return offerRecognition(parseModelJson(content));
+    }
+
+    private String callOfferRecognition(URI endpoint, String apiKey, String model, String offerText) throws Exception {
+        String today = ZonedDateTime.now(ZoneId.of("Asia/Shanghai")).toLocalDate().toString();
+        String prompt = "你是严谨的中文求职 Offer 信息提取助手。当前日期（北京时间）为 " + today + "。"
+            + "请仅根据用户提供的 Offer 邮件、录用意向书或 HR 谈薪记录，提取结构化薪酬与条款字段。"
+            + "严禁编造原文未提及的金额或条件；未提及的数字字段必须返回 null，未提及的文本字段返回空字符串 \"\"。"
+            + "所有金额统一换算为人民币元（整数或最多两位小数）：例如 25k/月 -> baseMonthly: 25000；年薪36万且未给月薪时按月数折算或写入说明并在 warnings 提示；"
+            + "15薪 -> months: 15；若原文写基本月薪 25000 + 年终奖 3 个月，则 baseMonthly: 25000, months: 15, bonusAnnual: 0；"
+            + "若写了固定月数外的额外现金年终奖则填 bonusAnnual；签字费总额填 signOnBonus、分摊年数填 signOnYears（默认 null）；"
+            + "股票/期权总价值若给出归属年数（如 4 年 16 万）则换算为年均价值填 equityAnnual: 40000；"
+            + "房补/餐补/交通补等按月合并到 subsidyMonthly；五险一金个人比例（%）若明确写出填 insuranceRate；"
+            + "试用期薪资比例（如 80% / 不打折 100%）填 probationRate；工作制（如 965 / 10-9-5 / 大小周）填 workSchedule；"
+            + "答复/签署截止日统一为 YYYY-MM-DD 格式填 deadline（若原文只有月日请结合当前日期推算最近未来年份）。"
+            + "pros 归纳原文中的核心福利/亮点（1-2句），cons 归纳限制条件或注意点（如试用期打折/服务期/毁约金等，无则为空），notes 记录报到时间/三方/联系人等其余重要条款。"
+            + "warnings 数组列出需要用户人工核对的模糊信息（如浮动年终奖区间、绩效挂钩条件、税前/税后口径不明确等）。"
+            + "只返回 JSON 对象：{\"company\":\"\",\"position\":\"\",\"city\":\"\",\"baseMonthly\":null,\"months\":null,"
+            + "\"bonusAnnual\":null,\"signOnBonus\":null,\"signOnYears\":null,\"equityAnnual\":null,\"subsidyMonthly\":null,"
+            + "\"insuranceRate\":null,\"probationRate\":null,\"workSchedule\":\"\",\"deadline\":\"\",\"pros\":\"\",\"cons\":\"\",\"notes\":\"\",\"warnings\":[]}。";
+
+        ObjectNode requestBody = objectMapper.createObjectNode();
+        requestBody.put("model", model);
+        requestBody.put("temperature", 0);
+        ArrayNode messages = requestBody.putArray("messages");
+        messages.addObject().put("role", "system").put("content", prompt);
+        messages.addObject().put("role", "user").put("content", offerText);
+        HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(60))
+            .header("Content-Type", "application/json").header("Authorization", "Bearer " + apiKey)
+            .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(requestBody))).build();
+        HttpResponse<InputStream> response = sendTimed(request, HttpResponse.BodyHandlers.ofInputStream());
+        byte[] responseBytes;
+        try (InputStream body = response.body()) { responseBytes = body.readNBytes(MAX_AI_RESPONSE_BYTES + 1); }
+        if (responseBytes.length > MAX_AI_RESPONSE_BYTES) throw new AiResponseException("AI 响应过大");
+        if (response.statusCode() == 429) throw new AiRateLimitException("AI 服务繁忙，请稍后再试");
+        if (response.statusCode() < 200 || response.statusCode() >= 300) throw new AiResponseException("AI 请求失败（" + response.statusCode() + "）");
+        JsonNode responseJson = objectMapper.readTree(responseBytes);
+        String content = responseJson.path("choices").path(0).path("message").path("content").asText("");
+        if (content.isBlank()) throw new AiResponseException("AI 没有返回 Offer 提取结果");
+        return content;
+    }
+
+    JsonNode offerRecognition(JsonNode result) {
+        ObjectNode clean = objectMapper.createObjectNode();
+        clean.put("company", optional(result, "company", 120));
+        clean.put("position", optional(result, "position", 160));
+        clean.put("city", optional(result, "city", 80));
+        putOptionalDouble(clean, "baseMonthly", result.path("baseMonthly"), 0, 10_000_000);
+        putOptionalDouble(clean, "months", result.path("months"), 1, 36);
+        putOptionalDouble(clean, "bonusAnnual", result.path("bonusAnnual"), 0, 50_000_000);
+        putOptionalDouble(clean, "signOnBonus", result.path("signOnBonus"), 0, 50_000_000);
+        putOptionalInt(clean, "signOnYears", result.path("signOnYears"), 1, 10);
+        putOptionalDouble(clean, "equityAnnual", result.path("equityAnnual"), 0, 50_000_000);
+        putOptionalDouble(clean, "subsidyMonthly", result.path("subsidyMonthly"), 0, 500_000);
+        putOptionalDouble(clean, "insuranceRate", result.path("insuranceRate"), 0, 45);
+        putOptionalInt(clean, "probationRate", result.path("probationRate"), 50, 100);
+        clean.put("workSchedule", optional(result, "workSchedule", 60));
+        String deadline = optional(result, "deadline", 10);
+        if (!deadline.isEmpty()) {
+            try { java.time.LocalDate.parse(deadline); }
+            catch (java.time.format.DateTimeParseException ignored) { deadline = ""; }
+        }
+        clean.put("deadline", deadline);
+        clean.put("pros", optional(result, "pros", 1_000));
+        clean.put("cons", optional(result, "cons", 1_000));
+        clean.put("notes", optional(result, "notes", 2_000));
+        copyTextArray(result, clean, "warnings");
+        return clean;
+    }
+
+    private void putOptionalDouble(ObjectNode target, String key, JsonNode node, double min, double max) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            target.putNull(key);
+            return;
+        }
+        double value = node.isNumber() ? node.asDouble(Double.NaN) : parseNumberText(node.asText(""));
+        if (!Double.isFinite(value)) {
+            target.putNull(key);
+            return;
+        }
+        double clamped = Math.max(min, Math.min(max, value));
+        target.put(key, Math.round(clamped * 100.0) / 100.0);
+    }
+
+    private void putOptionalInt(ObjectNode target, String key, JsonNode node, int min, int max) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            target.putNull(key);
+            return;
+        }
+        double value = node.isNumber() ? node.asDouble(Double.NaN) : parseNumberText(node.asText(""));
+        if (!Double.isFinite(value)) {
+            target.putNull(key);
+            return;
+        }
+        int rounded = (int) Math.round(value);
+        target.put(key, Math.max(min, Math.min(max, rounded)));
+    }
+
+    private double parseNumberText(String text) {
+        if (text == null || text.isBlank()) return Double.NaN;
+        try { return Double.parseDouble(text.replace(",", "").trim()); }
+        catch (NumberFormatException ignored) { return Double.NaN; }
+    }
+
     public DailyQuote dailyQuote(String email, String date) throws Exception {
         requireCalls();
         enforceRateLimit(email);

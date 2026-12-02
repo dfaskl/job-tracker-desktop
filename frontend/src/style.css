@@ -195,14 +195,14 @@ body :is(.modal, .detail-modal, .link-modal, .edit-modal) button.icon-button svg
 
 /* Primary, secondary, and semantic buttons */
 :where(#app) :is(.primary-action, .topbar > button, .access form > button, .commit-box button, .ai-button, .system-dialog-primary),
-:where(body) .modal.form .actions > button:not([type="button"]) {
+:where(body) :is(.primary-action, .modal.form .actions > button:not([type="button"])) {
   color: var(--color-on-primary);
   border: 1px solid transparent;
   background: var(--color-primary);
 }
 
 :where(#app) :is(.primary-action, .topbar > button, .access form > button, .commit-box button, .ai-button, .system-dialog-primary):not(:disabled):hover,
-:where(body) .modal.form .actions > button:not([type="button"]):not(:disabled):hover {
+:where(body) :is(.primary-action, .modal.form .actions > button:not([type="button"])):not(:disabled):hover {
   background: var(--color-primary-hover);
 }
 
