@@ -3,10 +3,11 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import ProductHome from './ProductHome.vue'
 import { pageFromRoute, readHashRoute } from './routes'
 import { profileToggleDestination } from './profileNavigation'
+import { createConsecutiveClickTrigger } from './secretTrigger'
 import { useJobTrackerStore } from './jobTrackerStore'
 import { api } from './api'
 
-type Page = 'home' | 'applications' | 'calendar' | 'mail' | 'stats' | 'interview-summary' | 'offers' | 'profile' | 'admin' | 'guide'
+type Page = 'home' | 'applications' | 'calendar' | 'mail' | 'stats' | 'interview-summary' | 'offers' | 'profile' | 'admin' | 'guide' | 'bead'
 
 const pages: { id: Page; label: string; icon: string }[] = [
   { id: 'home', label: '首页', icon: 'home' },
@@ -30,6 +31,7 @@ const pageComponents: Record<Page, Component> = {
   profile: defineAsyncComponent(() => import('./ProductSettingsWorkspace.vue')),
   admin: defineAsyncComponent(() => import('./AdminDashboard.vue')),
   guide: defineAsyncComponent(() => import('./UserGuide.vue')),
+  bead: defineAsyncComponent(() => import('./ProductBeadStudio.vue')),
 }
 
 const activePage = ref<Page>('home')
@@ -158,8 +160,19 @@ function exitApplicationLocation() {
   window.history.replaceState(null, '', '#/applications')
   syncHash()
 }
+const beadEntryTrigger = createConsecutiveClickTrigger(10, 1500)
+
+function handleBrandClick() {
+  if (beadEntryTrigger.recordClick()) {
+    navigate('bead')
+    return
+  }
+  navigate('home')
+}
+
 function closeGuide() { navigate(lastPageBeforeGuide.value === 'guide' ? 'home' : lastPageBeforeGuide.value) }
 function handleNavigation(page: Page) {
+  beadEntryTrigger.reset()
   if (page === 'guide' && activePage.value === 'guide') {
     guideCloseRequest.value += 1
     return
@@ -319,7 +332,7 @@ onBeforeUnmount(() => {
 
     <aside class="sidebar">
       <div class="sidebar-top">
-        <button class="brand" type="button" aria-label="返回首页" @click="navigate('home')">
+        <button class="brand" type="button" aria-label="返回首页" @click="handleBrandClick">
           <img src="/favicon.svg" alt="" aria-hidden="true">
           <strong>求职进度本</strong>
         </button>
@@ -438,7 +451,8 @@ onBeforeUnmount(() => {
         'mail-page-shell': activePage === 'mail',
         'profile-page-shell': activePage === 'profile',
         'admin-page-shell': activePage === 'admin',
-        'interview-summary-page': activePage === 'interview-summary'
+        'interview-summary-page': activePage === 'interview-summary',
+        'bead-page-shell': activePage === 'bead'
       }"
     >
       <header v-show="activePage === 'applications'" class="topbar">
@@ -460,7 +474,8 @@ onBeforeUnmount(() => {
           'admin-content': activePage === 'admin',
           'stats-content': activePage === 'stats',
           'guide-content-shell': activePage === 'guide',
-          'interview-summary-content': activePage === 'interview-summary'
+          'interview-summary-content': activePage === 'interview-summary',
+          'bead-content': activePage === 'bead'
         }"
       >
         <KeepAlive :max="8">
@@ -746,7 +761,8 @@ nav button.active:hover { background: transparent; }
   }
   .product-main.calendar-page,
   .product-main.mail-page-shell,
-  .product-main.interview-summary-page {
+  .product-main.interview-summary-page,
+  .product-main.bead-page-shell {
     display: flex;
     height: 100dvh;
     min-height: 0;
@@ -754,13 +770,20 @@ nav button.active:hover { background: transparent; }
     padding-bottom: 16px;
     overflow: hidden;
   }
+  .product-main.bead-page-shell {
+    padding: 16px;
+  }
   .page-content.application-content,
   .page-content.calendar-content,
   .page-content.mail-content,
-  .page-content.interview-summary-content {
+  .page-content.interview-summary-content,
+  .page-content.bead-content {
     flex: 1;
     height: 100%;
     min-height: 0;
+  }
+  .page-content.bead-content {
+    width: 100%;
   }
   .page-content.application-content :deep(.workspace) {
     height: 100%;
@@ -865,6 +888,13 @@ nav button.active:hover { background: transparent; }
     margin-left: 0;
     padding: 68px var(--workspace-gutter) calc(84px + env(safe-area-inset-bottom));
     overflow: visible;
+  }
+  .product-main.bead-page-shell {
+    height: 100dvh;
+    min-height: 100dvh;
+    margin-left: 0;
+    padding: 55px 0 calc(58px + env(safe-area-inset-bottom));
+    overflow: hidden;
   }
 
   .topbar { position: relative; top: auto; flex-wrap: wrap; gap: 10px; padding: 12px; }

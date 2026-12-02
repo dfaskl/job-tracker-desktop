@@ -1,6 +1,6 @@
 const supportedPages = new Set([
   'home', 'applications', 'calendar', 'mail', 'stats',
-  'interview-summary', 'offers', 'profile', 'settings', 'admin', 'guide'
+  'interview-summary', 'offers', 'profile', 'settings', 'admin', 'guide', 'bead'
 ])
 
 export function readHashRoute(hash: string): string {
