@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import ProductHome from './ProductHome.vue'
-import BrandFoldText from './BrandFoldText.vue'
 import { pageFromRoute, readHashRoute } from './routes'
 import { profileToggleDestination } from './profileNavigation'
 import { useJobTrackerStore } from './jobTrackerStore'
 import { api } from './api'
-import { useWorkspacePointerEffects } from './workspacePointerEffects'
 
 type Page = 'home' | 'applications' | 'calendar' | 'mail' | 'stats' | 'interview-summary' | 'profile' | 'admin' | 'guide'
 
 const pages: { id: Page; label: string; icon: string }[] = [
-  { id: 'home', label: '首页', icon: 'M3.5 10.5 12 3l8.5 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6H9.5v6H5a1.5 1.5 0 0 1-1.5-1.5Z' },
-  { id: 'applications', label: '投递记录', icon: 'M9 4h6M9 3h6v3H9ZM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 18h8' },
-  { id: 'calendar', label: '日程', icon: 'M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2ZM8 2v4m8-4v4M3 9h18M7 13h3m4 0h3m-10 4h3m4 0h3' },
-  { id: 'mail', label: '邮件识别', icon: 'M3 5h14v12H3ZM3 6l7 6 7-6M18 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm2.2 5.2L22 21' },
-  { id: 'stats', label: '统计', icon: 'M4 4v16h16M7 16l4-5 3 3 5-7M16 7h3v3' },
-  { id: 'interview-summary', label: '面试总结', icon: 'M5 3.5h10l4 4V20H5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Zm9 0V8h5M7 12h9M7 16h6' },
-  { id: 'admin', label: '管理员', icon: 'M12 3 20 6v5c0 5.2-3.2 8.4-8 10-4.8-1.6-8-4.8-8-10V6ZM9 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm4 0h4m-1 0v2' }
+  { id: 'home', label: '首页', icon: 'home' },
+  { id: 'applications', label: '投递记录', icon: 'applications' },
+  { id: 'calendar', label: '日程', icon: 'calendar' },
+  { id: 'mail', label: '邮件识别', icon: 'mail' },
+  { id: 'stats', label: '统计', icon: 'stats' },
+  { id: 'interview-summary', label: '面试总结', icon: 'file-text' },
+  { id: 'admin', label: '管理员', icon: 'shield' },
 ]
 
 const pageComponents: Record<Page, Component> = {
@@ -29,17 +27,16 @@ const pageComponents: Record<Page, Component> = {
   'interview-summary': defineAsyncComponent(() => import('./ProductInterviewSummary.vue')),
   profile: defineAsyncComponent(() => import('./ProductSettingsWorkspace.vue')),
   admin: defineAsyncComponent(() => import('./AdminDashboard.vue')),
-  guide: defineAsyncComponent(() => import('./UserGuide.vue'))
+  guide: defineAsyncComponent(() => import('./UserGuide.vue')),
 }
 
 const activePage = ref<Page>('home')
-const { followPointer, resetPointerEffects, rippleAction } = useWorkspacePointerEffects()
 const lastPageBeforeProfile = ref<Page>('home')
 const isAdmin = ref(false)
 const adminAccessLoaded = ref(false)
 const visiblePages = computed(() => pages.filter(item => item.id !== 'admin' || isAdmin.value))
 const mobilePages = computed(() => visiblePages.value.filter(item => item.id !== 'admin'))
-const guidePage = { id: 'guide' as Page, label: '新手指南', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 13v.01M9.5 9a2.5 2.5 0 1 1 4.4 1.5c-1.1.7-1.9 1.2-1.9 2.5' }
+const guidePage = { id: 'guide' as Page, label: '新手指南', icon: 'help-circle' }
 const lastPageBeforeGuide = ref<Page>('home')
 const guideCloseRequest = ref(0)
 const navigationItems = computed(() => mobileViewport.value ? [...mobilePages.value, guidePage] : [...visiblePages.value, guidePage])
@@ -49,10 +46,12 @@ const primaryNavigation = ref<HTMLElement | null>(null)
 const navIndicatorStyle = ref<Record<string, string>>({ width: '0px', height: '0px', transform: 'translate3d(0,0,0)', opacity: '0' })
 const mainContent = ref<HTMLElement | null>(null)
 const store = useJobTrackerStore()
+
 const MAIL_LAST_OBSERVED_KEY = 'careerflow:mail:last-observed-pending-count'
 const MAIL_NOTICE_VISIBLE_KEY = 'careerflow:mail:notice-visible'
 const SUMMARY_UPDATED_KEY = 'careerflow:interview-summary:updated-at'
 const SUMMARY_DISMISSED_KEY = 'careerflow:interview-summary:dismissed-at'
+
 function readStoredNumber(key: string): number | null {
   try {
     const value = localStorage.getItem(key)
@@ -62,8 +61,9 @@ function readStoredNumber(key: string): number | null {
   } catch { return null }
 }
 function writeStoredNumber(key: string, value: number) {
-  try { localStorage.setItem(key, String(value)) } catch { /* The navigation notice still works for this session. */ }
+  try { localStorage.setItem(key, String(value)) } catch { /* ignore */ }
 }
+
 const mailBadgeVisible = ref(false)
 let mailNoticeReady = false
 let lastObservedMailCount = 0
@@ -74,16 +74,12 @@ const theme = ref<'light' | 'dark'>(document.documentElement.dataset.theme === '
 const sidebarDisplayName = computed(() => store.user.value?.displayName || store.user.value?.email.split('@')[0] || '个人主页')
 const mobileViewport = ref(window.matchMedia('(max-width: 820px)').matches)
 const mailBadgeLabel = computed(() => store.pendingMailCount.value > 99 ? '99+' : String(store.pendingMailCount.value))
-const mailBadgeWidth = computed(() => {
-  const count = store.pendingMailCount.value
-  const digitCount = count > 99 ? 3 : count > 9 ? 2 : 1
-  return `${mobileViewport.value ? [17, 22, 27][digitCount - 1] : [22, 28, 34][digitCount - 1]}px`
-})
+
 function syncViewport() { mobileViewport.value = window.matchMedia('(max-width: 820px)').matches }
 function syncNavIndicator() {
   const navigation = primaryNavigation.value
-  const activeButton = navigation?.querySelector<HTMLButtonElement>('button[aria-current="page"]:not([data-guide])')
-  if (!navigation || !activeButton) {
+  const activeButton = navigation?.querySelector<HTMLButtonElement>('button[aria-current="page"]')
+  if (!navigation || !activeButton || mobileViewport.value) {
     navIndicatorStyle.value = { ...navIndicatorStyle.value, opacity: '0' }
     return
   }
@@ -91,13 +87,14 @@ function syncNavIndicator() {
     width: `${activeButton.offsetWidth}px`,
     height: `${activeButton.offsetHeight}px`,
     transform: `translate3d(${activeButton.offsetLeft}px,${activeButton.offsetTop}px,0)`,
-    opacity: '1'
+    opacity: '1',
   }
 }
 function handleWindowResize() {
   syncViewport()
   void nextTick(syncNavIndicator)
 }
+
 let workspaceRefreshTimer: number | undefined
 let resumeFocusTimer: number | undefined
 let lastBusinessRefresh = 0
@@ -134,13 +131,14 @@ async function createApplication() {
   }
   store.requestNewApplication()
 }
+
 function navigate(page: Page, applicationId?: string, behavior: 'detail' | 'focus' = 'detail') {
   if (page === 'admin' && !isAdmin.value) return
   if (page === 'profile' && activePage.value !== 'profile') lastPageBeforeProfile.value = activePage.value
-  if (page === 'guide' && activePage.value !== 'guide') {
-    lastPageBeforeGuide.value = activePage.value
-  }
-  const targetHash = page === 'applications' && applicationId ? `applications?${behavior === 'focus' ? 'focus' : 'application'}=${encodeURIComponent(applicationId)}` : page
+  if (page === 'guide' && activePage.value !== 'guide') lastPageBeforeGuide.value = activePage.value
+  const targetHash = page === 'applications' && applicationId
+    ? `applications?${behavior === 'focus' ? 'focus' : 'application'}=${encodeURIComponent(applicationId)}`
+    : page
   if (window.location.hash.replace(/^#\/?/, '') === targetHash) {
     if (applicationId && behavior === 'detail') store.requestApplicationDetail(applicationId)
     return
@@ -150,6 +148,7 @@ function navigate(page: Page, applicationId?: string, behavior: 'detail' | 'focu
   focusApplicationId.value = page === 'applications' && behavior === 'focus' ? applicationId || '' : ''
   window.scrollTo({ top: 0, behavior: 'auto' })
 }
+
 function toggleProfile() {
   navigate(profileToggleDestination(activePage.value, lastPageBeforeProfile.value) as Page)
 }
@@ -169,19 +168,23 @@ function handleNavigation(page: Page) {
 async function focusResumeSettings() {
   if (activePage.value !== 'profile') navigate('profile')
   window.location.hash = '/profile?section=resume'
-  await nextTick()
-  await nextTick()
-  const resumeSection = document.getElementById('resume-settings')
-  if (!resumeSection) return
-  resumeSection.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  resumeSection.classList.remove('resume-highlight')
-  void resumeSection.offsetWidth
-  resumeSection.classList.add('resume-highlight')
-  if (resumeFocusTimer !== undefined) window.clearTimeout(resumeFocusTimer)
-  resumeFocusTimer = window.setTimeout(() => {
-    resumeSection.classList.remove('resume-highlight')
-    resumeFocusTimer = undefined
-  }, 1500)
+  for (let attempt = 0; attempt < 15; attempt++) {
+    await nextTick()
+    const resumeSection = document.getElementById('resume-settings')
+    if (resumeSection) {
+      resumeSection.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      resumeSection.classList.remove('resume-highlight')
+      void resumeSection.offsetWidth
+      resumeSection.classList.add('resume-highlight')
+      if (resumeFocusTimer !== undefined) window.clearTimeout(resumeFocusTimer)
+      resumeFocusTimer = window.setTimeout(() => {
+        resumeSection.classList.remove('resume-highlight')
+        resumeFocusTimer = undefined
+      }, 1500)
+      return
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 40))
+  }
 }
 
 function toggleTheme() {
@@ -189,13 +192,13 @@ function toggleTheme() {
   theme.value = nextTheme
   if (nextTheme === 'dark') document.documentElement.dataset.theme = 'dark'
   else delete document.documentElement.dataset.theme
-  try { localStorage.setItem('job-tracker-theme', nextTheme) } catch { /* Keep the selected theme for this session. */ }
+  try { localStorage.setItem('job-tracker-theme', nextTheme) } catch { /* ignore */ }
 }
 
 function refreshWorkspaceData(forceBusiness = false) {
   if (!store.user.value || document.visibilityState === 'hidden') return
   const now = Date.now()
-  if (forceBusiness || now - lastBusinessRefresh >= 60_000) {
+  if ((forceBusiness && now - lastBusinessRefresh >= 15_000) || now - lastBusinessRefresh >= 60_000) {
     lastBusinessRefresh = now
     void store.refresh(false, false, false)
   }
@@ -206,6 +209,7 @@ function refreshWorkspaceData(forceBusiness = false) {
 }
 function handleWindowFocus() { refreshWorkspaceData(true) }
 function handleVisibilityChange() { if (document.visibilityState === 'visible') refreshWorkspaceData(true) }
+
 function dismissMailBadge() {
   mailBadgeVisible.value = false
   lastObservedMailCount = store.pendingMailCount.value
@@ -272,10 +276,9 @@ onMounted(async () => {
   }
   initializeMailBadge()
   lastBusinessRefresh = Date.now()
-  syncHash()
-  if (activePage.value === 'interview-summary') dismissSummaryBadge()
-  workspaceRefreshTimer = window.setInterval(refreshWorkspaceData, 60_000)
+  workspaceRefreshTimer = window.setInterval(() => refreshWorkspaceData(false), 60_000)
 })
+
 watch(store.pendingMailCount, count => {
   if (!mailNoticeReady) return
   if (count > lastObservedMailCount) mailBadgeVisible.value = count > 0
@@ -284,8 +287,8 @@ watch(store.pendingMailCount, count => {
   writeStoredNumber(MAIL_LAST_OBSERVED_KEY, count)
   writeStoredNumber(MAIL_NOTICE_VISIBLE_KEY, mailBadgeVisible.value ? 1 : 0)
 })
+
 watch(activePage, async page => {
-  resetPointerEffects()
   if (page !== 'applications') applicationWorkspaceReady.value = false
   await nextTick()
   mainContent.value?.focus({ preventScroll: true })
@@ -293,7 +296,9 @@ watch(activePage, async page => {
   if (page === 'mail') dismissMailBadge()
   if (page === 'interview-summary') dismissSummaryBadge()
 })
+
 watch(visiblePages, () => { void nextTick(syncNavIndicator) }, { flush: 'post' })
+
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', syncHash)
   window.removeEventListener('focus', handleWindowFocus)
@@ -307,42 +312,166 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="product-shell" :data-page="activePage" @pointermove="followPointer" @pointerleave="resetPointerEffects" @pointercancel="resetPointerEffects" @click.capture="rippleAction">
+  <div class="product-shell" :data-page="activePage">
     <a class="skip-link" href="#main-content" @click.prevent="mainContent?.focus()">跳到主内容</a>
+
     <aside class="sidebar">
-      <button class="brand" type="button" aria-label="返回首页" @click="navigate('home')">
-        <img src="/favicon.svg" alt="" aria-hidden="true"><div><BrandFoldText v-if="activePage === 'home'" /><strong v-else>求职记录本</strong></div>
-      </button>
-      <button class="theme-toggle" type="button" :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'" :aria-pressed="theme === 'dark'" :title="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'" @click="toggleTheme">
-        <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="20" />
-      </button>
-      <button v-if="store.user.value" type="button" class="profile-shortcut" :class="{ active: activePage === 'profile' }" :aria-label="activePage === 'profile' ? '返回上一个页面' : '个人设置'" :title="activePage === 'profile' ? '返回上一个页面' : '个人设置'" :aria-current="activePage === 'profile' ? 'page' : undefined" @click="toggleProfile">
-        <img v-if="store.user.value.avatar" :src="store.user.value.avatar" alt=""><AppIcon v-else name="user" :size="20" />
-      </button>
-      <button v-if="isAdmin" type="button" class="admin-shortcut" :class="{ active: activePage === 'admin' }" aria-label="管理员" title="管理员" :aria-current="activePage === 'admin' ? 'page' : undefined" @click="navigate('admin')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5.2-3.2 8.4-8 10-4.8-1.6-8-4.8-8-10V6ZM9 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm4 0h4m-1 0v2" /></svg>
-      </button>
-      <nav id="primary-navigation" ref="primaryNavigation" :class="{ 'guide-nav-suppressed': activePage === 'guide' }" aria-label="主要导航">
+      <div class="sidebar-top">
+        <button class="brand" type="button" aria-label="返回首页" @click="navigate('home')">
+          <img src="/favicon.svg" alt="" aria-hidden="true">
+          <strong>求职进度本</strong>
+        </button>
+
+        <div class="mobile-actions">
+          <button
+            class="icon-button mobile-action"
+            type="button"
+            :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+            :aria-pressed="theme === 'dark'"
+            :title="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+            @click="toggleTheme"
+          >
+            <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="18" />
+          </button>
+          <button
+            v-if="store.user.value"
+            type="button"
+            class="icon-button mobile-action profile-shortcut"
+            :class="{ active: activePage === 'profile' }"
+            :aria-label="activePage === 'profile' ? '返回上一个页面' : '个人主页'"
+            :title="activePage === 'profile' ? '返回上一个页面' : '个人主页'"
+            :aria-current="activePage === 'profile' ? 'page' : undefined"
+            @click="toggleProfile"
+          >
+            <img v-if="store.user.value.avatar" :src="store.user.value.avatar" alt="">
+            <AppIcon v-else name="user" :size="18" />
+          </button>
+          <button
+            v-if="isAdmin"
+            type="button"
+            class="icon-button mobile-action admin-shortcut"
+            :class="{ active: activePage === 'admin' }"
+            aria-label="管理员"
+            title="管理员"
+            :aria-current="activePage === 'admin' ? 'page' : undefined"
+            @click="navigate('admin')"
+          >
+            <AppIcon name="shield" :size="18" />
+          </button>
+        </div>
+      </div>
+
+      <nav id="primary-navigation" ref="primaryNavigation" aria-label="主要导航">
         <span class="nav-active-indicator" :style="navIndicatorStyle" aria-hidden="true"></span>
-        <button v-for="item in navigationItems" :key="item.id" type="button" :data-guide="item.id === 'guide' ? '' : undefined" :class="{ active: activePage === item.id, 'guide-nav-item': item.id === 'guide', 'has-badge': item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0 }" :aria-label="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0 ? `${item.label}，${store.pendingMailCount.value} 封待处理邮件` : item.id === 'interview-summary' && summaryBadgeVisible ? `${item.label}，有更新` : item.label" :aria-current="activePage === item.id ? 'page' : undefined" @click="handleNavigation(item.id)">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path :d="item.icon" /></svg></span><span class="nav-copy"><strong>{{ item.label }}</strong></span><span class="nav-arrow" aria-hidden="true">›</span>
-          <Transition name="nav-notice"><b v-if="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0" key="mail-badge" class="nav-badge" :style="{ width: mailBadgeWidth }" aria-hidden="true"><Transition name="nav-count-roll" mode="out-in"><span :key="mailBadgeLabel" class="nav-count-value">{{ mailBadgeLabel }}</span></Transition></b></Transition>
-          <Transition name="nav-notice"><span v-if="item.id === 'interview-summary' && summaryBadgeVisible" key="summary-badge" class="nav-status-dot" aria-hidden="true"></span></Transition>
+        <button
+          v-for="item in navigationItems"
+          :key="item.id"
+          type="button"
+          :data-guide="item.id === 'guide' ? '' : undefined"
+          :class="{
+            active: activePage === item.id,
+            'guide-nav-item': item.id === 'guide',
+            'has-badge': item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0
+          }"
+          :aria-label="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0
+            ? `${item.label}，${store.pendingMailCount.value} 封待处理邮件`
+            : item.id === 'interview-summary' && summaryBadgeVisible
+              ? `${item.label}，有更新`
+              : item.label"
+          :aria-current="activePage === item.id ? 'page' : undefined"
+          @click="handleNavigation(item.id)"
+        >
+          <span class="nav-icon" aria-hidden="true"><AppIcon :name="item.icon" :size="18" /></span>
+          <span class="nav-copy"><strong>{{ item.label }}</strong></span>
+          <b v-if="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0" class="nav-badge" aria-hidden="true">{{ mailBadgeLabel }}</b>
+          <span v-if="item.id === 'interview-summary' && summaryBadgeVisible" class="nav-status-dot" aria-hidden="true"></span>
         </button>
       </nav>
-      <span class="sr-status" role="status" aria-live="polite" aria-atomic="true">{{ store.pendingMailCount.value > 0 ? `有 ${store.pendingMailCount.value} 封待处理邮件` : '没有待处理邮件' }}</span>
-      <div class="sidebar-account" :inert="mobileViewport"><button v-if="store.user.value" type="button" class="profile-entry" :class="{ active: activePage === 'profile' }" :aria-label="activePage === 'profile' ? `返回上一个页面，当前用户 ${sidebarDisplayName}` : `进入个人主页，当前用户 ${sidebarDisplayName}`" :title="activePage === 'profile' ? '返回上一个页面' : sidebarDisplayName" @click="toggleProfile"><span class="profile-entry-avatar"><img v-if="store.user.value.avatar" :src="store.user.value.avatar" alt=""><AppIcon v-else name="user" :size="20" /></span><span class="profile-entry-copy"><strong>{{ sidebarDisplayName }}</strong><small>{{ activePage === 'profile' ? '返回上一个页面' : '账户与设置' }}</small></span><AppIcon name="chevron-right" :size="16" /></button></div>
+
+      <span class="sr-status" role="status" aria-live="polite" aria-atomic="true">
+        {{ store.pendingMailCount.value > 0 ? `有 ${store.pendingMailCount.value} 封待处理邮件` : '没有待处理邮件' }}
+      </span>
+
+      <div class="sidebar-account" :inert="mobileViewport">
+        <button
+          v-if="store.user.value"
+          type="button"
+          class="profile-entry"
+          :class="{ active: activePage === 'profile' }"
+          :aria-label="activePage === 'profile' ? `返回上一个页面，当前用户 ${sidebarDisplayName}` : `进入个人主页，当前用户 ${sidebarDisplayName}`"
+          :title="activePage === 'profile' ? '返回上一个页面' : sidebarDisplayName"
+          @click="toggleProfile"
+        >
+          <span class="profile-entry-avatar">
+            <img v-if="store.user.value.avatar" :src="store.user.value.avatar" alt="">
+            <AppIcon v-else name="user" :size="17" />
+          </span>
+          <span class="profile-entry-copy">
+            <strong>{{ sidebarDisplayName }}</strong>
+            <small>{{ activePage === 'profile' ? '返回上一页' : '个人主页' }}</small>
+          </span>
+        </button>
+
+        <button
+          class="theme-toggle icon-button"
+          type="button"
+          :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+          :aria-pressed="theme === 'dark'"
+          :title="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
+          @click="toggleTheme"
+        >
+          <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="18" />
+        </button>
+      </div>
     </aside>
 
-    <main id="main-content" ref="mainContent" tabindex="-1" class="product-main" :class="{ 'application-page': activePage === 'applications', 'calendar-page': activePage === 'calendar', 'mail-page-shell': activePage === 'mail', 'profile-page-shell': activePage === 'profile', 'admin-page-shell': activePage === 'admin', 'interview-summary-page': activePage === 'interview-summary' }">
+    <main
+      id="main-content"
+      ref="mainContent"
+      tabindex="-1"
+      class="product-main"
+      :class="{
+        'application-page': activePage === 'applications',
+        'calendar-page': activePage === 'calendar',
+        'mail-page-shell': activePage === 'mail',
+        'profile-page-shell': activePage === 'profile',
+        'admin-page-shell': activePage === 'admin',
+        'interview-summary-page': activePage === 'interview-summary'
+      }"
+    >
       <header v-show="activePage === 'applications'" class="topbar">
         <div id="application-toolbar-slot" class="application-toolbar-slot" :class="{ active: activePage === 'applications' }"></div>
-        <button v-if="activePage === 'applications'" type="button" class="workspace-light-action" :disabled="!applicationWorkspaceReady" @click="createApplication">＋ 新建投递</button>
+        <button v-if="activePage === 'applications'" type="button" class="primary-action topbar-create" :disabled="!applicationWorkspaceReady" @click="createApplication">
+          <AppIcon name="plus" :size="16" />
+          <span>新建投递</span>
+        </button>
       </header>
 
-      <div class="page-content" :class="{ 'home-content': activePage === 'home', 'application-content': activePage === 'applications', 'calendar-content': activePage === 'calendar', 'mail-content': activePage === 'mail', 'profile-content': activePage === 'profile', 'admin-content': activePage === 'admin', 'stats-content': activePage === 'stats', 'guide-content-shell': activePage === 'guide', 'interview-summary-content': activePage === 'interview-summary' }">
+      <div
+        class="page-content"
+        :class="{
+          'home-content': activePage === 'home',
+          'application-content': activePage === 'applications',
+          'calendar-content': activePage === 'calendar',
+          'mail-content': activePage === 'mail',
+          'profile-content': activePage === 'profile',
+          'admin-content': activePage === 'admin',
+          'stats-content': activePage === 'stats',
+          'guide-content-shell': activePage === 'guide',
+          'interview-summary-content': activePage === 'interview-summary'
+        }"
+      >
         <KeepAlive :max="8">
-          <component :is="pageComponents[activePage]" :key="activePage" v-bind="activePage === 'applications' ? { focusApplicationId } : activePage === 'guide' ? { closeRequest: guideCloseRequest } : {}" @workspace-ready="applicationWorkspaceReady = true" @exit-location="exitApplicationLocation" @navigate="navigate" @close="closeGuide" @focus-resume="focusResumeSettings" />
+          <component
+            :is="pageComponents[activePage]"
+            :key="activePage"
+            v-bind="activePage === 'applications' ? { focusApplicationId } : activePage === 'guide' ? { closeRequest: guideCloseRequest } : {}"
+            @workspace-ready="applicationWorkspaceReady = true"
+            @exit-location="exitApplicationLocation"
+            @navigate="navigate"
+            @close="closeGuide"
+            @focus-resume="focusResumeSettings"
+          />
         </KeepAlive>
       </div>
     </main>
@@ -350,173 +479,394 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.product-shell { min-height: 100dvh; background: transparent; }
-.skip-link { position: fixed; z-index: 100; top: 8px; left: 232px; padding: 12px 18px; transform: translateY(-150%); border-radius: 8px; color: var(--color-on-primary); background: var(--color-primary); }
+.product-shell {
+  min-height: 100dvh;
+  background: var(--color-background);
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 232px;
+  padding: 10px 16px;
+  transform: translateY(-150%);
+  border-radius: var(--radius-md);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  text-decoration: none;
+}
 .skip-link:focus { transform: none; }
-.sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: var(--sidebar-width); flex-direction: column; padding: 24px 12px 16px; border-right: 1px solid var(--color-border); color: var(--color-foreground); background: var(--color-card); }
-.brand { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 10px 22px; border: 0; background: transparent; text-align: left; }
-.brand > img { width: 34px; height: 34px; flex: none; border-radius: 10px; }
-.brand div { display: grid; gap: 3px; }
-.brand strong { font-size: 18px; font-weight: 650; letter-spacing: -.5px; }
-.sidebar nav { position: relative; isolation: isolate; display: grid; min-height: 0; flex: 1; align-content: start; gap: 5px; padding-top: 12px; border-top: 1px solid var(--color-border); overflow-y: auto; scrollbar-width: thin; }
-.nav-active-indicator { position: absolute; z-index: 0; top: 0; left: 0; border: 1px solid color-mix(in srgb,var(--color-primary) 18%,transparent); border-radius: 11px; background: color-mix(in srgb,var(--color-primary) 10%,var(--color-card)); box-shadow: inset 0 1px 0 color-mix(in srgb,#fff 5%,transparent),0 3px 10px color-mix(in srgb,var(--color-primary) 8%,transparent); pointer-events: none; transition: transform 100ms ease-out, opacity 100ms ease-out; will-change:transform,width,height; }
-nav button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 46px; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid transparent; background: transparent; text-align: left; }
-nav button:hover { background: var(--color-muted); }
-nav button.active { border-color: transparent; background: transparent; }
-nav button.active::before { content: none; }
-.sidebar nav button.guide-nav-item { min-height: 54px; margin-top: 11px; border: 1px solid color-mix(in srgb,var(--color-primary) 28%,var(--color-border)); border-radius: 12px; color: var(--color-primary); background: linear-gradient(110deg,color-mix(in srgb,var(--color-primary) 12%,var(--color-card)),color-mix(in srgb,var(--color-primary) 5%,var(--color-card))); }
-.sidebar nav button.guide-nav-item:hover,.sidebar nav button.guide-nav-item.active { border-color: color-mix(in srgb,var(--color-primary) 48%,var(--color-border)); color: var(--color-primary); background: color-mix(in srgb,var(--color-primary) 14%,var(--color-card)); }
-.guide-nav-item .nav-icon { width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb,var(--color-primary) 13%,transparent); }
-.guide-nav-item .nav-icon svg { width: 18px; height: 18px; }
-.nav-icon { display: grid; width: 20px; height: 20px; flex: none; place-items: center; }
-.nav-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  width: var(--sidebar-width);
+  flex-direction: column;
+  padding: 16px 12px 14px;
+  border-right: 1px solid var(--color-border);
+  color: var(--rail-text);
+  background: var(--rail-surface);
+}
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--rail-current);
+  background: transparent;
+  text-align: left;
+}
+.brand:hover { background: var(--rail-hover); }
+.brand > img { width: 28px; height: 28px; flex: none; border-radius: 7px; }
+.brand strong { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
+
+.mobile-actions { display: none; }
+
+.sidebar nav {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.nav-active-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-md);
+  background: var(--rail-selected);
+  box-shadow: inset 3px 0 0 var(--rail-marker);
+  pointer-events: none;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease-out;
+}
+
+nav button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--rail-text);
+  background: transparent;
+  text-align: left;
+}
+nav button:hover { color: var(--rail-current); background: var(--rail-hover); }
+nav button.active { color: var(--rail-active-text); background: transparent; }
+nav button.active:hover { background: transparent; }
+
+.sidebar nav button.guide-nav-item {
+  margin-top: auto;
+  color: var(--rail-muted);
+}
+.sidebar nav button.guide-nav-item:hover { color: var(--rail-current); }
+.sidebar nav button.guide-nav-item.active { color: var(--rail-active-text); }
+
+.nav-icon { display: inline-grid; width: 20px; height: 20px; flex: none; place-items: center; }
 .nav-copy { min-width: 0; flex: 1; }
-.nav-copy strong { font-size: 14px; font-weight: 550; }
-.nav-arrow { display: none; }
-.nav-badge { display: grid; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; flex: none; place-items: center; overflow: hidden; border-radius: 6px; color: var(--color-on-primary); background: var(--color-primary); font-size: 11px; font-weight: 600; transition: width .42s cubic-bezier(.22,1,.36,1); }
-.nav-count-value { display: block; line-height: 1; }
-.nav-status-dot { width: 9px; height: 9px; flex: none; margin-inline: 6px 4px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 0 color-mix(in srgb,var(--color-primary) 42%,transparent); animation: nav-dot-breathe 1.8s ease-out infinite; }
-.nav-notice-leave-active { transition: transform .62s cubic-bezier(.22,1,.36,1), opacity .54s ease; transform-origin: center; }
-.nav-notice-leave-to { transform: scale(.12); opacity: 0; }
-.nav-count-roll-enter-active,.nav-count-roll-leave-active { transition: transform .4s cubic-bezier(.22,1,.36,1), opacity .32s ease; }
-.nav-count-roll-enter-from { transform: translateY(75%); opacity: 0; }
-.nav-count-roll-leave-to { transform: translateY(-75%); opacity: 0; }
-@keyframes nav-dot-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb,var(--color-primary) 40%,transparent); transform: scale(.92); } 65% { box-shadow: 0 0 0 6px transparent; transform: scale(1); } 100% { box-shadow: 0 0 0 0 transparent; } }
-.sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.theme-toggle { position: absolute; right: 14px; bottom: 90px; display: grid; width: 36px; height: 36px; min-height: 36px; place-items: center; padding: 0; border: 1px solid var(--color-border); background: var(--color-card); }
-.theme-toggle:hover { background: var(--color-muted); }
-.sidebar-account { flex: none; padding-top: 12px; margin-top: 56px; border-top: 1px solid var(--color-border); }
-.profile-entry { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px; border: 1px solid transparent; background: transparent; text-align: left; }
-.profile-entry:hover, .profile-entry.active { background: var(--color-muted); }
-.profile-entry-avatar { display: grid; width: 36px; height: 36px; flex: none; place-items: center; overflow: hidden; border: 1px solid var(--color-border); border-radius: 50%; color: var(--color-primary); background: var(--color-muted); }
+.nav-copy strong { font-size: 13.5px; font-weight: 550; }
+
+.nav-badge {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.nav-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sidebar-account {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.profile-entry {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--rail-current);
+  background: transparent;
+  text-align: left;
+}
+.profile-entry:hover { background: var(--rail-hover); }
+.profile-entry.active { background: var(--rail-selected); }
+
+.profile-entry-avatar {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-avatar-border);
+  border-radius: 50%;
+  color: var(--color-avatar-foreground);
+  background: var(--color-avatar-background);
+}
 .profile-entry-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile-entry-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
-.profile-entry-copy strong { overflow: hidden; color: var(--color-foreground); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.profile-entry-copy small { color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; }
-.menu-toggle { display: none; }
-.profile-shortcut { display: none; }
-.admin-shortcut { display: none; }
-.product-main { --workspace-gutter: clamp(24px, 2vw, 40px); --workspace-inset: clamp(14px, 1.25vw, 22px); width: auto; min-width: 0; margin: 0 0 0 var(--sidebar-width); padding: 0 var(--workspace-gutter) 32px; background-color: transparent; background-image: var(--page-background-image); background-position: center top; background-repeat: no-repeat; background-size: cover; background-attachment: fixed; }
+
+.profile-entry-copy { display: grid; min-width: 0; flex: 1; gap: 1px; }
+.profile-entry-copy strong {
+  overflow: hidden;
+  color: var(--rail-current);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-entry-copy small { color: var(--rail-muted); font-size: 11.5px; font-weight: 450; }
+
+.theme-toggle {
+  flex: none;
+  border: 1px solid var(--color-border);
+  color: var(--rail-text);
+  background: var(--rail-control-surface);
+}
+.theme-toggle:hover {
+  color: var(--rail-current);
+  border-color: var(--color-border-strong);
+  background: var(--surface-hover);
+}
+
+/* Main content area */
+.product-main {
+  --workspace-gutter: clamp(20px, 2vw, 32px);
+  --workspace-inset: 0px;
+  width: auto;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  padding: 20px var(--workspace-gutter) 32px;
+  background: var(--color-background);
+}
+
 .topbar {
   position: sticky;
   top: 0;
   z-index: 12;
   display: flex;
-  min-height: 76px;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
-  padding: 12px var(--workspace-inset);
-  margin-top: 12px;
-  border-radius: 12px;
-  border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
 }
-.topbar > button {
-  min-width: 116px;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
+
+.topbar-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  white-space: nowrap;
+  flex: none;
 }
-.application-page .topbar { align-items: flex-start; }
-.application-page .topbar > button { align-self: flex-start; }
+
 .application-toolbar-slot { display: none; min-width: 0; flex: 1; }
 .application-toolbar-slot.active { display: flex; }
-.page-content { width: min(1240px, 100%); margin: 0 auto; }
-.page-content.stats-content { display: flow-root; }
-.page-content.guide-content-shell { width: 100%; max-width: none; }
-.product-main.interview-summary-page{height:100dvh;min-height:0;padding-bottom:0;overflow:hidden}
-.page-content.interview-summary-content{width:100%;max-width:none;height:100%;min-height:0}
-.page-content.home-content,
-.page-content.application-content,
-.page-content.calendar-content,
-.page-content.mail-content,
-.page-content.profile-content,
-.page-content.admin-content,
-.page-content.stats-content { width: 100%; max-width: none; }
-.product-main.application-page,
-.product-main.calendar-page,
-.product-main.mail-page-shell,
-.product-main.profile-page-shell,
-.product-main.admin-page-shell { height: 100vh; overflow: hidden; padding-bottom: 0; }
-.page-content.calendar-content,
-.page-content.mail-content,
-.page-content.profile-content,
-.page-content.admin-content { height: 100%; min-height: 0; }
-.page-content :deep(.card) { margin-top: 18px; }
-.page-content.admin-content :deep(.card) { margin-top: 0; }
-.product-main.profile-page-shell { height: auto; min-height: 100vh; overflow: visible; padding-bottom: 44px; }
-.page-content.profile-content { height: auto; }
 
-@media (min-width: 821px) and (min-height: 620px) {
+.page-content {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) and (min-height: 640px) {
   .product-main.application-page {
     display: grid;
     height: 100dvh;
     min-height: 0;
+    padding-bottom: 16px;
     grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
   }
-  .page-content.application-content {
+  .product-main.calendar-page,
+  .product-main.mail-page-shell,
+  .product-main.interview-summary-page {
+    display: flex;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    padding-bottom: 16px;
+    overflow: hidden;
+  }
+  .page-content.application-content,
+  .page-content.calendar-content,
+  .page-content.mail-content,
+  .page-content.interview-summary-content {
+    flex: 1;
     height: 100%;
     min-height: 0;
-    padding-top: 12px;
   }
   .page-content.application-content :deep(.workspace) {
     height: 100%;
-    margin-top: 0 !important;
+    margin-top: 0;
   }
-}
-
-@media (max-width: 1200px) {
-  .product-main.profile-page-shell { height: auto; overflow: visible; padding-bottom: 44px; }
-  .page-content.profile-content { height: auto; }
-}
-@media (max-width: 900px) {
-  .product-main.mail-page-shell, .product-main.admin-page-shell { height: auto; overflow: visible; padding-bottom: 44px; }
-  .page-content.mail-content, .page-content.profile-content, .page-content.admin-content { height: auto; }
-  .product-main.interview-summary-page { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
-  .page-content.interview-summary-content { height: auto; min-height: 0; }
 }
 
 @media (max-width: 820px) {
   .product-shell { width: 100%; max-width: 100%; overflow-x: clip; }
   .skip-link { left: 12px; }
-  .sidebar { inset: 0 0 auto; z-index: 30; display: grid; width: 100%; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 0 8px; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
-  .brand { width: fit-content; min-width: 0; padding: 0; }
-  .brand strong { font-size: 17px; }
-  .theme-toggle { position: static; width: 44px; height: 44px; min-height: 44px; }
-  .profile-shortcut { display: grid; position: relative; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--color-border); border-radius: 10px; color: #fff; background: var(--color-card); }
-  .profile-shortcut img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-  .profile-shortcut.active { color: var(--color-primary); border-color: color-mix(in srgb,var(--color-primary) 55%,var(--color-border)); }
-  .profile-shortcut.active::after { position: absolute; bottom: 2px; left: 50%; width: 4px; height: 4px; transform: translateX(-50%); border-radius: 50%; background: var(--color-primary); content: ''; }
-  .admin-shortcut { display: grid; position: relative; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--color-border); color: #fff; background: var(--color-card); }
-  .admin-shortcut svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .admin-shortcut.active { color: var(--color-primary); }
-  .admin-shortcut.active::after { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; transform: translateX(-50%); border-radius: 50%; background: var(--color-primary); content: ''; }
-  .sidebar nav { position: fixed; inset: auto 0 0; z-index: 45; display: grid; width: 100%; min-height: calc(64px + env(safe-area-inset-bottom)); grid-template-columns: repeat(7,minmax(0,1fr)); align-content: center; gap: 0; padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); border-bottom: 0; background: var(--color-card); overflow: visible; opacity: 1; }
-  .sidebar nav.guide-nav-suppressed { display: none; }
+
+  .sidebar {
+    inset: 0 0 auto;
+    z-index: 30;
+    width: 100%;
+    padding: 8px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .sidebar-top { padding-bottom: 0; }
+  .brand { padding: 4px 2px; }
+  .brand strong { font-size: 15.5px; }
+
+  .mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobile-action {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-foreground);
+    background: var(--color-card);
+  }
+  .mobile-action.active {
+    color: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+    background: var(--surface-selected);
+  }
+  .profile-shortcut img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+
+  .sidebar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    display: grid;
+    width: 100%;
+    min-height: calc(58px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-content: center;
+    gap: 2px;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background: var(--rail-surface);
+    overflow: visible;
+  }
   .nav-active-indicator { display: none; }
-  #app .sidebar nav button { display: grid; min-width: 0; min-height: 48px; height: 48px; grid-template-rows: 1fr; place-items: center; gap: 0; padding: 4px 0 7px; border: 0; color: var(--color-foreground); background: transparent; }
-  #app .sidebar nav button:hover, #app .sidebar nav button.active { color: var(--color-primary); background: transparent; }
-  #app .sidebar nav button.active::after { position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; transform: translateX(-50%); border-radius: 50%; background: var(--color-primary); content: ''; }
-  #app .sidebar nav button.guide-nav-item { min-height: 48px; height: 48px; margin: 0; border: 0; border-radius: 9px; color: #aeb4ff; background: color-mix(in srgb,var(--color-primary) 12%,transparent); }
-  #app .sidebar nav button.guide-nav-item.active,#app .sidebar nav button.guide-nav-item:hover { color: var(--color-primary); background: color-mix(in srgb,var(--color-primary) 16%,transparent); }
-  .nav-copy,.nav-arrow { display: none; }
-  .nav-icon { width: 22px; height: 22px; }
-  .nav-icon svg { width: 22px; height: 22px; }
-  .nav-badge { position: absolute; top: 1px; right: calc(50% - 20px); min-width: 17px; height: 17px; padding-inline: 3px; font-size: 10px; }
-  .nav-status-dot { position: absolute; top: 2px; right: calc(50% - 19px); width: 8px; height: 8px; margin: 0; }
+
+  nav button {
+    display: grid;
+    min-width: 0;
+    min-height: 46px;
+    height: 46px;
+    place-items: center;
+    padding: 4px 0;
+    color: var(--rail-text);
+    background: transparent;
+  }
+  nav button.guide-nav-item { margin-top: 0; color: var(--rail-text); }
+  nav button.active,
+  nav button.guide-nav-item.active {
+    color: var(--color-primary);
+    background: var(--rail-selected);
+  }
+  .nav-copy { display: none; }
+  .nav-badge {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 18px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  .nav-status-dot { position: absolute; top: 5px; right: calc(50% - 14px); margin: 0; }
   .sidebar-account { display: none; }
-  .profile-entry { max-width: 100%; }
-  .product-main { --workspace-gutter:16px; --workspace-inset:12px; width: 100%; max-width: 100%; margin-left: 0; padding: 76px var(--workspace-gutter) calc(98px + env(safe-area-inset-bottom)); }
-  .product-main { background-position: center top 64px; background-size: cover; }
-  .product-main.application-page, .product-main.calendar-page, .product-main.mail-page-shell, .product-main.profile-page-shell, .product-main.admin-page-shell { height: auto; overflow: visible; padding-bottom: 32px; }
-  .page-content { min-width: 0; max-width: 100%; }
-  .page-content.calendar-content, .page-content.mail-content, .page-content.profile-content, .page-content.admin-content { height: auto; }
-  .topbar { position: relative; top: auto; min-height: 0; flex-wrap: wrap; gap:12px; margin-top:0; }
-  .application-toolbar-slot { width: 100%; max-width: 100%; flex: 0 0 100%; margin: 0; }
-}
-@media (max-width: 480px) {
-  .sidebar { padding-inline: 12px; }
-  .product-main { --workspace-gutter:12px; }
-  .topbar > button { width: 100%; }
+
+  .product-main,
+  .product-main.application-page,
+  .product-main.calendar-page,
+  .product-main.mail-page-shell,
+  .product-main.profile-page-shell,
+  .product-main.admin-page-shell,
+  .product-main.interview-summary-page {
+    --workspace-gutter: 14px;
+    height: auto;
+    min-height: 100dvh;
+    margin-left: 0;
+    padding: 68px var(--workspace-gutter) calc(84px + env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+
+  .topbar { position: relative; top: auto; flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .application-toolbar-slot { width: 100%; flex: 0 0 100%; }
+  .topbar-create { width: 100%; justify-content: center; }
 }
 </style>

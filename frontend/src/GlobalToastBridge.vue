@@ -32,13 +32,18 @@ function closeToast(element: HTMLElement) {
   element.style.setProperty('display', 'none', 'important')
 }
 
+function isErrorToast(element: HTMLElement) {
+  return element.classList.contains('danger') || element.classList.contains('error')
+}
+
 function showToast(element: HTMLElement) {
   if (!element.textContent?.trim()) return
   const previous = timers.get(element)
   if (previous) clearTimeout(previous)
   element.dataset.globalToast = 'true'
-  element.setAttribute('role', element.classList.contains('danger') ? 'alert' : 'status')
-  element.setAttribute('aria-live', element.classList.contains('danger') ? 'assertive' : 'polite')
+  const destructive = isErrorToast(element)
+  element.setAttribute('role', destructive ? 'alert' : 'status')
+  element.setAttribute('aria-live', destructive ? 'assertive' : 'polite')
   element.classList.add('global-operation-toast')
   openToast(element)
   timers.set(element, setTimeout(() => {
@@ -46,7 +51,7 @@ function showToast(element: HTMLElement) {
     element.dataset.globalToast = 'false'
     element.classList.remove('global-operation-toast')
     timers.delete(element)
-  }, 3000))
+  }, 3200))
 }
 
 function inspect(node: Node) {
@@ -87,33 +92,28 @@ onBeforeUnmount(() => {
   bottom: auto !important;
   z-index: 10000 !important;
   width: max-content !important;
-  max-width: min(560px, calc(100vw - 32px)) !important;
+  max-width: min(520px, calc(100vw - 32px)) !important;
   margin: 0 !important;
-  padding: 11px 18px !important;
+  padding: 10px 16px !important;
   transform: translateX(-50%) !important;
-  border: 1px solid color-mix(in srgb,var(--color-success) 35%,white) !important;
-  border-radius: var(--radius-md,8px) !important;
+  border: 1px solid color-mix(in srgb, var(--color-success) 34%, var(--color-border)) !important;
+  border-radius: var(--radius-md, 8px) !important;
   color: var(--color-success) !important;
-  background: #f0fdf4 !important;
+  background: color-mix(in srgb, var(--color-success) 9%, var(--color-card)) !important;
   box-shadow: var(--shadow-lg) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
   text-align: center !important;
 }
 .global-operation-toast.danger,
-.global-operation-toast.feedback.danger {
-  border-color: color-mix(in srgb,var(--color-destructive) 32%,white) !important;
+.global-operation-toast.error,
+.global-operation-toast.feedback.danger,
+.global-operation-toast.feedback.error {
+  border-color: color-mix(in srgb, var(--color-destructive) 36%, var(--color-border)) !important;
   color: var(--color-destructive) !important;
-  background: #fef2f2 !important;
+  background: color-mix(in srgb, var(--color-destructive) 9%, var(--color-card)) !important;
 }
-.global-operation-toast button { margin-left: 10px !important; }
-:root[data-theme="dark"] .global-operation-toast {
-  border-color: color-mix(in srgb,var(--color-success) 48%,var(--color-border)) !important;
-  color: #b8f5cf !important;
-  background: #13251c !important;
-}
-:root[data-theme="dark"] .global-operation-toast.danger,
-:root[data-theme="dark"] .global-operation-toast.feedback.danger {
-  border-color: color-mix(in srgb,var(--color-destructive) 54%,var(--color-border)) !important;
-  color: #ffc7c2 !important;
-  background: #2a1718 !important;
+.global-operation-toast button {
+  margin-left: 10px !important;
 }
 </style>

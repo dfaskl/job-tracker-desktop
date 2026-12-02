@@ -22,10 +22,13 @@ const orangeRef = ref<HTMLElement | null>(null)
 const typingLook = ref(false)
 const peek = ref(false)
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
 function useRandomBlink() {
   const blinking = ref(false)
   let timer: number | undefined
   const queue = () => {
+    if (reducedMotion.matches) return
     timer = window.setTimeout(() => {
       blinking.value = true
       timer = window.setTimeout(() => {
@@ -76,6 +79,7 @@ watch(() => [props.passwordLength, props.showPassword], () => {
 }, { immediate: true })
 
 function handleMouseMove(event: MouseEvent) {
+  if (reducedMotion.matches) return
   mouse.value = { x: event.clientX, y: event.clientY }
 }
 onMounted(() => window.addEventListener('mousemove', handleMouseMove, { passive: true }))
@@ -211,13 +215,78 @@ const EyeDot = defineComponent({
 </template>
 
 <style scoped>
-.auth-illustration{position:relative;width:550px;height:400px;flex:0 0 auto}
-.auth-creature{position:absolute;bottom:0;transform-origin:bottom center;transition:all .7s ease-in-out;will-change:height,transform}
-.purple{border-radius:10px 10px 0 0;background:var(--illustration-purple,#6c3ff5)}.black{border-radius:8px 8px 0 0;background:var(--illustration-dark,#2d2d2d)}.orange{border-radius:120px 120px 0 0;background:var(--illustration-orange,#ff9b6b)}.yellow{border-radius:70px 70px 0 0;background:var(--illustration-yellow,#e8d754)}
-.auth-face{position:absolute;display:flex;align-items:center;transition:all .7s ease-in-out}.purple-face{gap:32px}.black-face{gap:24px}.orange-face{gap:32px;transition-duration:.2s}.yellow-face{gap:24px;transition-duration:.2s}
-:deep(.auth-eye){display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;background:#fff;transition:all .15s ease}
-:deep(.auth-eye b){display:block;border-radius:999px;background:#2d2d2d;transition:transform .1s ease-out}
-:deep(.auth-eye-dot){display:block;border-radius:999px;background:#2d2d2d;transition:transform .1s ease-out}
-.yellow-mouth{position:absolute;width:80px;height:4px;border-radius:999px;background:#2d2d2d;transition:all .2s ease-out}
-@media(max-width:1180px){.auth-illustration{transform:scale(.86);transform-origin:bottom center}}
+.auth-illustration {
+  position: relative;
+  width: 500px;
+  height: 380px;
+  flex: 0 0 auto;
+}
+.auth-creature {
+  position: absolute;
+  bottom: 0;
+  transform-origin: bottom center;
+  transition: height 420ms ease-in-out, transform 420ms ease-in-out;
+  will-change: height, transform;
+}
+.purple {
+  border-radius: 12px 12px 0 0;
+  background: var(--illustration-purple, #5d68c4);
+}
+.black {
+  border-radius: 10px 10px 0 0;
+  background: var(--illustration-dark, #2e3545);
+}
+.orange {
+  border-radius: 120px 120px 0 0;
+  background: var(--illustration-orange, #8ba0c4);
+}
+.yellow {
+  border-radius: 70px 70px 0 0;
+  background: var(--illustration-yellow, #d2c191);
+}
+.auth-face {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  transition: left 260ms ease-out, top 260ms ease-out;
+}
+.purple-face { gap: 30px; }
+.black-face { gap: 22px; }
+.orange-face { gap: 30px; }
+.yellow-face { gap: 22px; }
+:deep(.auth-eye) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f8f9fc;
+  transition: height 140ms ease;
+}
+:deep(.auth-eye b),
+:deep(.auth-eye-dot) {
+  display: block;
+  border-radius: 999px;
+  background: #1e2430;
+  transition: transform 90ms ease-out;
+}
+.yellow-mouth {
+  position: absolute;
+  width: 72px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: #1e2430;
+  transition: left 200ms ease-out, top 200ms ease-out;
+}
+@media (max-width: 1240px) {
+  .auth-illustration { transform: scale(0.84); transform-origin: bottom center; }
+}
+@media (max-width: 1080px) {
+  .auth-illustration { transform: scale(0.74); transform-origin: bottom center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-creature, .auth-face, .yellow-mouth, :deep(.auth-eye), :deep(.auth-eye b), :deep(.auth-eye-dot) {
+    transition: none;
+  }
+}
 </style>

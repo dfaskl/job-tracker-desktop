@@ -1,123 +1,177 @@
-/* Canonical theme and dimension tokens. Component styles consume these values. */
+/* Canonical design tokens for CareerFlow (Modern Minimal Productivity). */
 :root {
-  --color-primary: #245a49;
-  --color-on-primary: #fffcf4;
-  --color-secondary: var(--color-muted-foreground);
-  --color-accent: var(--color-primary);
-  --color-background: #f2f0e7;
-  --color-foreground: #222f27;
-  --color-card: #fffcf4;
-  --color-card-foreground: var(--color-foreground);
-  --color-muted: #eeeee4;
-  --color-muted-foreground: #56645a;
-  --color-border: #dcded1;
-  --color-border-strong: #8d9b90;
-  --color-destructive: #b84640;
-  --color-ring: var(--color-primary);
-  --color-success: #28724f;
-  --color-warning: #996318;
-  --color-avatar-background: var(--color-primary);
-  --color-avatar-foreground: #ffffff;
-  --color-avatar-border: var(--color-primary);
-  --page-background-image: url('/page-background-light.svg');
+  color-scheme: light;
+
+  /* Neutral surfaces */
+  --color-background: #f7f8fa;
+  --color-canvas: #f7f8fa;
+  --color-card: #ffffff;
+  --color-paper: #ffffff;
+  --color-elevated: #ffffff;
+  --color-muted: #f2f4f7;
+  --surface-hover: #eceff4;
+  --surface-selected: #eef0fc;
+
+  /* Navigation rail */
+  --rail-surface: #f1f3f6;
+  --rail-text: #475061;
+  --rail-muted: #667085;
+  --rail-current: #181c24;
+  --rail-active-text: #434ec0;
+  --rail-selected: #e7eafb;
+  --rail-hover: #e8ecf2;
+  --rail-control-surface: #ffffff;
+  --rail-marker: #4f5bd5;
+
+  /* Typography colors */
+  --color-foreground: #181c24;
+  --color-card-foreground: #181c24;
+  --color-muted-foreground: #5f6878;
+  --color-secondary: #5f6878;
+
+  /* Borders */
+  --color-border: #e4e7ec;
+  --color-border-strong: #cbd2dc;
+  --color-rail: #e4e7ec;
+  --paper-rule: rgba(79, 91, 213, 0.16);
+
+  /* Brand primary */
+  --color-primary: #4f5bd5;
+  --color-primary-hover: #424dc2;
+  --color-on-primary: #ffffff;
+  --color-accent: #4f5bd5;
+  --accent: #4f5bd5;
+  --color-ring: #4f5bd5;
+
+  /* Semantic feedback */
+  --color-success: #1e8759;
+  --color-progress: #1e8759;
+  --color-warning: #b86e00;
+  --color-deadline: #c27803;
+  --color-destructive: #c93b3b;
+  --color-stage: #6e56cf;
+
+  /* Unified stage palette */
+  --stage-applied: #667085;
+  --stage-pending: #2e6fd9;
+  --stage-assessment: #c27803;
+  --stage-test: #b4690e;
+  --stage-interview: #6e56cf;
+  --stage-offer: #1e8759;
+  --stage-stopped: #c93b3b;
+
+  /* Avatar */
+  --color-avatar-background: #eef0fc;
+  --color-avatar-foreground: #434ec0;
+  --color-avatar-border: #d4daf7;
+
+  /* Typography */
+  --font-ui: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-ui);
+  --font-button: var(--font-ui);
+
+  /* Spacing & sizing */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(24, 32, 56, .04);
-  --shadow-lg: 0 18px 48px rgba(24, 32, 56, .16);
-  --control-height: 40px;
-  --sidebar-width: 216px;
-  --font-button: var(--font-ui);
-  --accent: var(--color-primary);
-  --sidebar: #0c0d0f;
-  --sidebar-top: #181a1d;
-  --sidebar-active: linear-gradient(105deg, #292b2f, #414348);
-  --color-paper: #ffffff;
-  --color-canvas: #f6f7fa;
-  --color-rail: #dfe3eb;
-  --color-progress: #357c5f;
-  --color-deadline: #bd7532;
-  --color-stage: #6f66b6;
-  --radius-panel: 14px;
-  --shadow-float: 0 16px 48px rgb(24 38 29 / 16%);
-  --font-ui: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
-  --surface-hover: #e9ede3;
-  --color-elevated: #fffdf7;
-  --surface-selected: #e0ece2;
-  --shadow-panel: 0 2px 8px rgb(24 38 29 / 4%);
-  --font-display: "Songti SC", "Noto Serif CJK SC", SimSun, "STSong", serif;
-  --rail-surface: #203d33;
-  --rail-text: #e0ebe2;
-  --rail-muted: #bbd0c4;
-  --rail-current: #f8f6e9;
-  --rail-selected: #315448;
-  --paper-rule: color-mix(in srgb, var(--color-primary) 15%, transparent);
-  --seal-color: #9b4036;
-  --radius-xl: 20px;
+  --sidebar-width: 220px;
+  --control-height: 38px;
   --control-height-compact: 32px;
-  --duration-fast: 140ms;
-  --duration-normal: 220ms;
-  --duration-slow: 360ms;
-  --ease-out: cubic-bezier(.22,1,.36,1);
-  --stage-applied: #697d79;
-  --stage-assessment: #9364a5;
-  --stage-test: #b78024;
-  --stage-interview: #8060b1;
-  --stage-pending: #3d80ba;
-  --stage-offer: #28845a;
-  --stage-stopped: #bb5d59;
-  --workspace-panel-padding: clamp(16px, 1.6vw, 26px);
-  --workspace-gap: clamp(12px, 1.2vw, 20px);
+  --workspace-panel-padding: 20px;
+  --workspace-gap: 16px;
+
+  /* Radii (strict 3-tier system) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-panel: 12px;
+  --radius-xl: 14px;
+
+  /* Shadows (only for elevated popovers/dialogs, never heavy glow) */
+  --shadow-sm: none;
+  --shadow-panel: none;
+  --shadow-float: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.18);
+
+  /* Motion */
+  --duration-fast: 130ms;
+  --duration-normal: 180ms;
+  --duration-slow: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-theme="dark"] {
-  --color-primary: #9ad7b9;
-  --color-on-primary: #152b20;
-  --color-secondary: #a5acbe;
-  --color-accent: #a4adff;
-  --color-background: #191917;
-  --color-foreground: #f1eee3;
-  --color-card: #232320;
-  --color-card-foreground: #eceef5;
-  --color-muted: #2a2a26;
-  --color-muted-foreground: #bdbbb0;
-  --color-border: #3d3d36;
-  --color-border-strong: #807f73;
-  --color-destructive: #f19b91;
-  --color-ring: #a4adff;
-  --color-success: #8ac7a3;
-  --color-warning: #e3b975;
-  --color-avatar-background: #30343b;
-  --color-avatar-foreground: #eceef5;
-  --color-avatar-border: #626e86;
-  --page-background-image: url('/page-background-dark.svg');
-  --color-paper: var(--color-card);
-  --color-canvas: var(--color-background);
-  --color-rail: #333847;
-  --color-progress: #70c09e;
-  --color-deadline: #e2a158;
-  --color-stage: #a9a0e8;
-  --accent: #a4adff;
-  --sidebar: #080b0e;
-  --sidebar-top: #11161a;
-  --sidebar-active: linear-gradient(105deg, #292b30, #3a3b3f);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .46);
-  --shadow-float: 0 18px 48px rgb(0 0 0 / 38%);
-  --surface-hover: #30302b;
-  --color-elevated: #2d2d29;
-  --surface-selected: #2b4437;
-  --shadow-panel: 0 2px 10px rgb(0 0 0 / 10%);
-  --rail-surface: #141412;
-  --rail-text: var(--color-foreground);
-  --rail-muted: var(--color-muted-foreground);
-  --rail-control-surface: var(--color-muted);
-  --rail-selected: #243b30;
-  --seal-color: #efa39a;
+  color-scheme: dark;
+
+  /* Neutral surfaces */
+  --color-background: #111317;
+  --color-canvas: #111317;
+  --color-card: #181b20;
+  --color-paper: #181b20;
+  --color-elevated: #20242c;
+  --color-muted: #22262e;
+  --surface-hover: #282d37;
+  --surface-selected: #232842;
+
+  /* Navigation rail */
+  --rail-surface: #0d0f13;
+  --rail-text: #a6b0c3;
+  --rail-muted: #7f8a9e;
+  --rail-current: #f0f3f8;
+  --rail-active-text: #a5b0ff;
+  --rail-selected: #1e2338;
+  --rail-hover: #191d24;
+  --rail-control-surface: #1b1f26;
+  --rail-marker: #7c89ff;
+
+  /* Typography colors */
+  --color-foreground: #eef1f6;
+  --color-card-foreground: #eef1f6;
+  --color-muted-foreground: #9ba4b5;
+  --color-secondary: #9ba4b5;
+
+  /* Borders */
+  --color-border: #2a2f38;
+  --color-border-strong: #3e4552;
+  --color-rail: #262b34;
+  --paper-rule: rgba(124, 137, 255, 0.22);
+
+  /* Brand primary */
+  --color-primary: #7c89ff;
+  --color-primary-hover: #8f9bff;
+  --color-on-primary: #101426;
+  --color-accent: #7c89ff;
+  --accent: #7c89ff;
+  --color-ring: #7c89ff;
+
+  /* Semantic feedback */
+  --color-success: #4cc38a;
+  --color-progress: #4cc38a;
+  --color-warning: #e5a94c;
+  --color-deadline: #e5a94c;
+  --color-destructive: #f07575;
+  --color-stage: #a896f2;
+
+  /* Unified stage palette (dark tuned) */
+  --stage-applied: #94a0b4;
+  --stage-pending: #6ba5f7;
+  --stage-assessment: #e5a94c;
+  --stage-test: #df9f44;
+  --stage-interview: #a896f2;
+  --stage-offer: #4cc38a;
+  --stage-stopped: #f07575;
+
+  /* Avatar */
+  --color-avatar-background: #232842;
+  --color-avatar-foreground: #b8c2ff;
+  --color-avatar-border: #3a436e;
+
+  /* Shadows */
+  --shadow-sm: none;
+  --shadow-panel: none;
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.54);
 }

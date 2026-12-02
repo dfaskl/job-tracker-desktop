@@ -244,7 +244,7 @@ function currentStageRank(item:JobApplication){
   if(stage==='仅投递')return 3
   return 4
 }
-function flowVisual(label:unknown,type:unknown=''){const value=`${type||''} ${label||''}`;if(/未通过|错过|放弃/.test(value))return{style:'failed',icon:'×'};if(/Offer|录用|通过/.test(value))return{style:'offer',icon:'★'};if(value.includes('测评'))return{style:'assessment',icon:'◇'};if(value.includes('笔试'))return{style:'test',icon:'✎'};if(/面试|[一二三四五六七八九]面|HR/.test(value))return{style:'interview',icon:'◎'};if(value.includes('电话'))return{style:'phone',icon:'☎'};if(value.includes('等待'))return{style:'waiting',icon:'◷'};if(value.includes('投递'))return{style:'applied',icon:'↗'};return{style:'other',icon:'＋'}}
+function flowVisual(label:unknown,type:unknown=''){const value=`${type||''} ${label||''}`;if(/未通过|错过|放弃/.test(value))return{style:'failed',icon:'x-circle'};if(/Offer|录用|通过/.test(value))return{style:'offer',icon:'award'};if(value.includes('测评'))return{style:'assessment',icon:'layers'};if(value.includes('笔试'))return{style:'test',icon:'edit'};if(/面试|[一二三四五六七八九]面|HR/.test(value))return{style:'interview',icon:'video'};if(value.includes('电话'))return{style:'phone',icon:'phone'};if(value.includes('等待'))return{style:'waiting',icon:'clock'};if(value.includes('投递'))return{style:'applied',icon:'send'};return{style:'other',icon:'calendar'}}
 function eventFlowDate(item:Record<string,unknown>){const start=eventOccurrenceTime(item),end=String(item.endsAt||item.end||'');return end?`${start.slice(0,10)} 至 ${end.slice(0,10)}`:start.slice(0,10)}
 function flow(item: JobApplication, relatedEvents: JobEvent[], now: number) {
   const events = relatedEvents.slice().sort((a,b)=>eventDeadline(a).localeCompare(eventDeadline(b)))
@@ -331,7 +331,7 @@ async function saveCompanyOfficialLink(){
 }
 async function saveApplication(){
   if(!selected.value)applyOfficialCompany()
-  if(!selected.value){const duplicate=store.applications.value.find(item=>String(item.company||'').trim().toLowerCase()===form.company.trim().toLowerCase()&&String(item.position||'').trim().toLowerCase()===form.position.trim().toLowerCase());if(duplicate){editing.value=false;selected.value=duplicate;error.value='';message.value='已存在相同公司和岗位的投递，不会重复创建；你可以直接追加日程或编辑原记录';return}}
+  if(!selected.value){const duplicate=store.applications.value.find(item=>String(item.company||'').trim().toLowerCase()===form.company.trim().toLowerCase()&&String(item.position||'').trim().toLowerCase()===form.position.trim().toLowerCase());if(duplicate){error.value='已存在相同公司和岗位的投递记录，请直接编辑原记录或为其追加日程';return}}
   busy.value=true;error.value='';message.value=''
   try{
     const current=selected.value
@@ -345,6 +345,8 @@ async function saveApplication(){
 }
 async function quickUpdate(stage:string,status:string){
   if(!selected.value)return
+  const label = status === '已通过' ? '标记为 Offer' : status === '已放弃' ? '标记为已放弃' : '标记为未通过'
+  if(!await confirmDialog(`确认将「${selected.value.company} · ${selected.value.position}」${label}吗？`, { title: label, confirmText: '确认', tone: status === '已通过' ? 'neutral' : 'warning' })) return
   Object.assign(form,{company:selected.value.company||'',position:selected.value.position||'',city:selected.value.city||'',channel:selected.value.channel||'其他',appliedDate:selected.value.appliedDate||today(),notes:selected.value.notes||'',stage,status})
   await saveApplication()
 }
@@ -412,19 +414,22 @@ async function removeEvent(item:JobEvent){
 
     <div v-if="store.user.value" class="toolbar">
       <div class="application-filter-stack">
-        <div class="application-filter-fields"><input v-model="query" type="search" aria-label="在当前筛选范围内搜索投递记录" placeholder="搜索公司、岗位、地点、渠道或备注"></div>
-        <div class="application-stage-tabs" role="group" aria-label="投递阶段筛选">
-          <button v-for="category in ['全部',...stageCategories]" :key="category" type="button" :aria-pressed="stageFilter===category" :class="{active:stageFilter===category}" @click="stageFilter=category">{{category}}</button>
+        <div class="application-filter-fields">
+          <AppIcon name="search" :size="15" class="search-icon" />
+          <input v-model="query" type="search" aria-label="在当前筛选范围内搜索投递记录" placeholder="搜索公司、岗位、地点、渠道或备注">
         </div>
-        <div v-if="stageFilter==='全部'" class="application-legend" aria-label="投递卡片颜色说明"><span v-for="category in applicationCategories" :key="category.tone"><i :class="category.tone"></i>{{category.label}}</span></div>
+        <div class="application-stage-tabs" role="group" aria-label="投递阶段筛选">
+          <button type="button" :aria-pressed="stageFilter==='全部'" :class="{active:stageFilter==='全部'}" @click="stageFilter='全部'">全部</button>
+          <button v-for="category in applicationCategories" :key="category.label" type="button" :aria-pressed="stageFilter===category.label" :class="{active:stageFilter===category.label}" @click="stageFilter=category.label"><i class="stage-dot" :class="category.tone" aria-hidden="true"></i>{{category.label}}</button>
+        </div>
       </div>
       <aside class="application-heatmap" aria-label="月度投递数量热力图">
-        <div class="heatmap-calendar"><span class="heatmap-caption">每日投递概览</span><div class="heatmap-grid"><i v-for="cell in applicationHeatCells" :key="cell.key" :class="[`level-${cell.level}`,{ outside:!cell.inMonth }]" :title="cell.inMonth ? `${cell.key}：${cell.count} 条投递` : ''"></i></div></div>
+        <div class="heatmap-calendar"><span class="heatmap-caption">每日投递</span><div class="heatmap-grid"><i v-for="cell in applicationHeatCells" :key="cell.key" :class="[`level-${cell.level}`,{ outside:!cell.inMonth }]" :title="cell.inMonth ? `${cell.key}：${cell.count} 条投递` : ''"></i></div></div>
         <div class="heatmap-controls">
           <strong aria-live="polite">{{ applicationHeatTitle }}</strong>
           <div>
-            <button type="button" :disabled="!canHeatPrevious" @click="moveApplicationHeatMonth(-1)"><AppIcon name="chevron-left" :size="16" />上月</button>
-            <button type="button" :disabled="!canHeatNext" @click="moveApplicationHeatMonth(1)">下月<AppIcon name="chevron-right" :size="16" /></button>
+            <button type="button" :disabled="!canHeatPrevious" aria-label="上一个月" @click="moveApplicationHeatMonth(-1)"><AppIcon name="chevron-left" :size="15" /></button>
+            <button type="button" :disabled="!canHeatNext" aria-label="下一个月" @click="moveApplicationHeatMonth(1)"><AppIcon name="chevron-right" :size="15" /></button>
           </div>
         </div>
       </aside>
@@ -435,31 +440,56 @@ async function removeEvent(item:JobEvent){
 <section class="card workspace">
   <WorkspaceSkeleton v-if="!store.initialized.value && store.loading.value" label="正在加载投递记录" :count="4" />
   <div v-else-if="store.user.value&&filtered.length" ref="applicationGrid" class="grid" :style="{ '--flow-slots': flowSlots }">
-    <button v-for="row in visibleRows" :key="row.item.id" v-memo="[row, highlightedApplicationId === row.item.id]" :data-application-id="row.item.id" class="application workspace-light-surface workspace-light-tilt" :class="[`tone-${row.tone}`, { 'application-arrival': highlightedApplicationId === row.item.id }]" @click="selected=row.item">
-      <div class="application-overview"><div class="application-title"><strong>{{text(row.item.company,'未填写公司')}}</strong><i>·</i><span>{{text(row.item.position,'未填写岗位')}}</span><i>·</i><small>{{text(row.item.city,'地点未填')}}</small><i>·</i><small>{{text(row.item.channel,'渠道未填')}}</small></div><span v-if="String(row.item.notes||'').trim()" class="application-note" :title="text(row.item.notes)"><b>备注：</b>{{text(row.item.notes)}}</span><em v-if="row.health" :class="`health-${row.health?.tone}`">{{row.health?.label}} · {{row.health?.days}}天</em></div>
-      <div class="flow" aria-label="投递流程"><span v-for="(node,index) in row.nodes" :key="`${node.label}-${index}`" class="flow-node" :class="[node.kind,`flow-${node.style}`]"><i>{{node.icon}}</i><b :title="node.label">{{node.label}}</b><small :title="node.at">{{node.at}}</small></span></div>
-    </button>
+    <article v-for="row in visibleRows" :key="row.item.id" v-memo="[row, highlightedApplicationId === row.item.id]" :data-application-id="row.item.id" tabindex="0" role="button" class="application" :class="[`tone-${row.tone}`, { 'application-arrival': highlightedApplicationId === row.item.id }]" @click="selected=row.item" @keydown.enter.self="selected=row.item" @keydown.space.self.prevent="selected=row.item">
+      <div class="application-overview">
+        <div class="application-title">
+          <strong>{{text(row.item.company,'未填写公司')}}</strong>
+          <span class="position">{{text(row.item.position,'未填写岗位')}}</span>
+          <small v-if="String(row.item.city||'').trim()">{{row.item.city}}</small>
+          <small v-if="String(row.item.channel||'').trim()">{{row.item.channel}}</small>
+        </div>
+        <span v-if="String(row.item.notes||'').trim()" class="application-note" :title="text(row.item.notes)">{{text(row.item.notes)}}</span>
+        <em v-if="row.health" :class="`health-${row.health?.tone}`">{{row.health?.label}} · {{row.health?.days}}天</em>
+      </div>
+      <div class="flow" aria-label="投递流程" @click.stop="selected=row.item">
+        <span v-for="(node,index) in row.nodes" :key="`${node.label}-${index}`" class="flow-node" :class="[node.kind,`flow-${node.style}`]">
+          <i><AppIcon :name="node.icon" :size="14" /></i>
+          <b :title="node.label">{{node.label}}</b>
+          <small :title="node.at">{{node.at}}</small>
+        </span>
+      </div>
+    </article>
     <button v-if="visibleCount < filtered.length" type="button" class="secondary load-more-applications" @click="visibleCount += applicationBatchSize">显示更多投递（{{ visibleRows.length }} / {{ filtered.length }}）</button>
   </div>
   <p v-else-if="store.user.value" class="empty">没有符合条件的投递记录。</p><p v-else>登录后查看和管理投递。</p>
 </section>
-<div v-if="(message||error) && !editing && !eventEditor" class="feedback" :class="{danger:error}">{{error||message}} <button v-if="undo" @click="undoDelete">撤销删除</button></div>
+<div v-if="(message||error) && !editing && !eventEditor" class="feedback" :class="{danger:error}">{{error||message}} <button v-if="undo" type="button" class="secondary" @click="undoDelete">撤销删除</button></div>
 
 <Teleport to="body">
 <div v-if="selected&&!editing&&!eventEditor" class="backdrop" @click.self="selected=null">
   <section class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="application-detail-title">
     <div class="detail-fixed-header">
-    <button class="close icon-button" aria-label="关闭投递详情" title="关闭" @click="selected=null"><AppIcon name="close" /></button>
-    <h2 id="application-detail-title" class="detail-title">投递详情</h2>
+    <button class="close icon-button" aria-label="关闭投递详情" title="关闭" @click="selected=null"><AppIcon name="close" :size="17" /></button>
     <div class="detail-company-row">
       <div class="company-identity">
-        <div class="company-name-line"><a :href="officialUrl(selected)" target="_blank" rel="noreferrer" title="打开招聘官网"><span class="company-icon" aria-hidden="true">◎</span><strong>{{text(selected.company)}}</strong></a><button v-if="!store.readOnly.value" type="button" class="secondary icon-button compact-icon official-link-edit" :disabled="busy" aria-label="编辑公司官网链接" title="编辑官网链接" @click="openOfficialLinkEditor"><AppIcon name="edit" :size="13" /></button></div>
-        <p class="detail-position-line">{{text(selected.position)}} · {{text(selected.city,'地点未填')}}</p>
+        <div class="company-name-line">
+          <a :href="officialUrl(selected)" target="_blank" rel="noreferrer" title="打开招聘官网">
+            <strong id="application-detail-title">{{text(selected.company)}}</strong>
+            <AppIcon name="external-link" :size="15" />
+          </a>
+          <button v-if="!store.readOnly.value" type="button" class="secondary icon-button compact-icon official-link-edit" :disabled="busy" aria-label="编辑公司官网链接" title="编辑官网链接" @click="openOfficialLinkEditor"><AppIcon name="edit" :size="13" /></button>
+        </div>
+        <p class="detail-position-line">{{text(selected.position)}}{{ String(selected.city||'').trim() ? ` · ${selected.city}` : '' }}</p>
       </div>
       <div class="badges"><b>{{selected.stage}}</b><i>{{selected.status}}</i></div>
     </div>
     <div v-if="!store.readOnly.value" class="actions detail-actions">
-      <button class="icon-button" :disabled="busy" aria-label="编辑投递" title="编辑投递" @click="openEdit(selected)"><AppIcon name="edit" /></button><button class="secondary icon-button" :disabled="busy" aria-label="新增关联日程" title="新增日程" @click="openEvent()"><AppIcon name="calendar" /></button><button class="offer" :disabled="busy" @click="quickUpdate('Offer','已通过')">Offer</button><button class="abandon" :disabled="busy" @click="quickUpdate('已结束','已放弃')">放弃</button><button class="reject" :disabled="busy" @click="quickUpdate('已结束','未通过')">未通过</button><button class="danger-button push-right icon-button" :disabled="busy" aria-label="删除投递" title="删除投递" @click="removeApplication"><AppIcon name="trash" /></button>
+      <button class="secondary detail-btn" :disabled="busy" @click="openEdit(selected)"><AppIcon name="edit" :size="15" /><span>编辑</span></button>
+      <button class="primary-action detail-btn" :disabled="busy" @click="openEvent()"><AppIcon name="plus" :size="15" /><span>新增日程</span></button>
+      <button class="offer detail-btn" :disabled="busy" @click="quickUpdate('Offer','已通过')">Offer</button>
+      <button class="abandon detail-btn" :disabled="busy" @click="quickUpdate('已结束','已放弃')">放弃</button>
+      <button class="reject detail-btn" :disabled="busy" @click="quickUpdate('已结束','未通过')">未通过</button>
+      <button class="danger-outline push-right icon-button" :disabled="busy" aria-label="删除投递" title="删除投递" @click="removeApplication"><AppIcon name="trash" :size="16" /></button>
     </div>
     </div>
     <div class="detail-scroll">
@@ -470,8 +500,16 @@ async function removeEvent(item:JobEvent){
       <article v-for="item in selectedEvents" :key="item.id" class="event-record">
         <div class="event-rail"><i></i></div>
         <div class="event-date"><strong>{{eventDateLabel(item)}}</strong><span>{{eventTimeLabel(item)}}</span></div>
-        <div class="event-body"><strong>{{text(selected.company)}} · {{text(item.title||item.type)}}</strong><div class="event-meta"><span>{{text(selected.position)}}</span><a v-if="eventLink(item.location)" :href="eventLink(item.location)" target="_blank" rel="noreferrer">打开链接 ↗</a><span v-else-if="item.location">{{item.location}}</span><b>{{text(item.type,'日程')}}</b><i>{{eventState(item)}}</i></div><p v-if="String(item.notes||'').trim()">备注：{{item.notes}}</p><details v-if="String(item.interviewQuestions||'').trim()" class="event-review"><summary>面试回顾</summary><p>{{item.interviewQuestions}}</p></details></div>
-        <div v-if="!store.readOnly.value" class="event-row-actions"><button class="secondary icon-button compact-icon" :disabled="busy" aria-label="编辑日程" title="编辑" @click="openEvent(item)"><AppIcon name="edit" :size="16" /></button><button class="event-delete icon-button compact-icon" :disabled="busy" aria-label="删除日程" title="删除" @click="removeEvent(item)"><AppIcon name="trash" :size="16" /></button><button v-if="item.completed" class="icon-button compact-icon" :disabled="busy" aria-label="恢复日程" title="恢复" @click="resolveEvent(item,'restore')"><AppIcon name="undo" :size="16" /></button><template v-else><button class="icon-button compact-icon" :disabled="busy" aria-label="完成日程" title="完成" @click="resolveEvent(item,'complete')"><AppIcon name="check" :size="16" /></button><button class="abandon icon-button compact-icon" :disabled="busy" aria-label="放弃日程" title="放弃" @click="resolveEvent(item,'abandon')"><AppIcon name="ban" :size="16" /></button></template></div>
+        <div class="event-body"><strong>{{text(selected.company)}} · {{text(item.title||item.type)}}</strong><div class="event-meta"><span>{{text(selected.position)}}</span><a v-if="eventLink(item.location)" :href="eventLink(item.location)" target="_blank" rel="noreferrer">打开链接 <AppIcon name="external-link" :size="12" /></a><span v-else-if="item.location">{{item.location}}</span><b>{{text(item.type,'日程')}}</b><i>{{eventState(item)}}</i></div><p v-if="String(item.notes||'').trim()">备注：{{item.notes}}</p><details v-if="String(item.interviewQuestions||'').trim()" class="event-review"><summary>面试回顾</summary><p>{{item.interviewQuestions}}</p></details></div>
+        <div v-if="!store.readOnly.value" class="event-row-actions">
+          <button class="secondary icon-button compact-icon" :disabled="busy" aria-label="编辑日程" title="编辑" @click="openEvent(item)"><AppIcon name="edit" :size="15" /></button>
+          <button v-if="item.completed" class="secondary icon-button compact-icon" :disabled="busy" aria-label="恢复日程" title="恢复" @click="resolveEvent(item,'restore')"><AppIcon name="undo" :size="15" /></button>
+          <template v-else>
+            <button class="success-button icon-button compact-icon" :disabled="busy" aria-label="完成日程" title="完成" @click="resolveEvent(item,'complete')"><AppIcon name="check" :size="15" /></button>
+            <button class="warning-button icon-button compact-icon" :disabled="busy" aria-label="放弃日程" title="放弃" @click="resolveEvent(item,'abandon')"><AppIcon name="ban" :size="15" /></button>
+          </template>
+          <button class="event-delete icon-button compact-icon" :disabled="busy" aria-label="删除日程" title="删除" @click="removeEvent(item)"><AppIcon name="trash" :size="15" /></button>
+        </div>
       </article>
     </div><p v-else class="empty">暂无安排。</p>
     <h3 class="section-heading">状态历史</h3>
@@ -481,170 +519,102 @@ async function removeEvent(item:JobEvent){
 </div>
 </Teleport>
 <Teleport to="body">
-<div v-if="officialLinkEditing&&selected" class="backdrop official-link-backdrop" @click.self="closeOfficialLinkEditor"><form class="modal official-link-modal" role="dialog" aria-modal="true" aria-labelledby="official-link-editor-title" @submit.prevent="saveSelectedOfficialLink"><button type="button" class="close icon-button" aria-label="关闭官网链接编辑窗口" title="关闭" @click="closeOfficialLinkEditor"><AppIcon name="close" /></button><h2 id="official-link-editor-title">编辑官网链接</h2><p>{{text(selected.company)}} 的招聘官网地址</p><label><span>官网链接 *</span><input v-model="officialLinkDraft" type="url" required autofocus placeholder="https://careers.example.com" autocomplete="url"></label><p v-if="error" class="field-error" role="alert">{{error}}</p><div class="actions"><button :disabled="busy">{{busy?'正在保存…':'保存链接'}}</button><button type="button" class="secondary" :disabled="busy" @click="closeOfficialLinkEditor">取消</button></div></form></div>
+<div v-if="officialLinkEditing&&selected" class="backdrop official-link-backdrop" @click.self="closeOfficialLinkEditor"><form class="modal official-link-modal" role="dialog" aria-modal="true" aria-labelledby="official-link-editor-title" @submit.prevent="saveSelectedOfficialLink"><button type="button" class="close icon-button" aria-label="关闭官网链接编辑窗口" title="关闭" @click="closeOfficialLinkEditor"><AppIcon name="close" :size="17" /></button><h2 id="official-link-editor-title">编辑官网链接</h2><p>{{text(selected.company)}} 的招聘官网地址</p><label><span>官网链接 *</span><input v-model="officialLinkDraft" type="url" required autofocus placeholder="https://careers.example.com" autocomplete="url"></label><p v-if="error" class="field-error" role="alert">{{error}}</p><div class="actions"><button class="primary-action" :disabled="busy">{{busy?'正在保存…':'保存链接'}}</button><button type="button" class="secondary" :disabled="busy" @click="closeOfficialLinkEditor">取消</button></div></form></div>
 </Teleport>
 <Teleport to="body">
-<EditorDialog v-if="editing" backdrop-class="backdrop" labelled-by="application-editor-title" @dismiss="closeEditors"><form class="modal form" @submit.prevent="saveApplication"><button type="button" class="close icon-button" aria-label="关闭投递编辑窗口" title="关闭" @click="closeEditors"><AppIcon name="close" /></button><h2 id="application-editor-title">{{selected?'编辑投递':'新建投递'}}</h2>
-<label><span>公司 *</span><input v-model="form.company" autofocus required maxlength="120" @input="officialChoice=officialMatches.find(item=>item.exact)?.url||'__manual__'"></label><label><span>岗位 *</span><input v-model="form.position" required maxlength="160"></label><label v-if="!selected" class="wide official-link-field"><span>公司官网链接 <small>{{officialMatchStatus}}</small></span><BaseSelect v-model="officialChoice" :options="[{value:'__manual__',label:officialMatches.length?'手动填写其他链接':'手动填写官网链接'},...officialMatches.map(item=>({value:item.url,label:`${item.exact?'〔已匹配〕':'〔相近公司〕'} ${item.company} · ${item.url}`}))]" @update:model-value="applyOfficialCompany" /><input v-if="officialChoice==='__manual__'" v-model="officialManual" type="url" placeholder="https://careers.example.com" autocomplete="url"><small>链接按公司统一保存，同一公司的其他投递会自动复用。</small></label><label><span>地点</span><input v-model="form.city"></label><label><span>渠道</span><BaseSelect v-model="form.channel" :options="channels" /></label><label><span>投递日期</span><input v-model="form.appliedDate" type="date"></label><label><span>阶段（随日程自动更新）</span><input :value="form.status==='已通过'?'Offer':['未通过','已放弃','已结束'].includes(form.status)?'已结束':selected?.stage||'已投递'" readonly /></label><label><span>状态</span><BaseSelect v-model="form.status" :options="statuses" /></label><label class="wide"><span>备注</span><textarea v-model="form.notes" maxlength="4000" rows="3"></textarea></label><div v-if="aiChanges.length||aiWarnings.length" class="ai-review wide"><p v-for="item in aiChanges" :key="item">✓ {{item}}</p><p v-for="item in aiWarnings" :key="item" class="warn">请核对：{{item}}</p></div><p v-if="error" class="field-error wide" role="alert">{{ error }}</p><div class="actions wide"><button type="button" class="ai-button" :disabled="busy" @click="normalizeApplication">✦ AI 规范</button><button :disabled="busy">保存</button><button type="button" class="secondary" @click="closeEditors">取消</button></div></form></EditorDialog>
+<EditorDialog v-if="editing" backdrop-class="backdrop" labelled-by="application-editor-title" @dismiss="closeEditors"><form class="modal form" @submit.prevent="saveApplication"><button type="button" class="close icon-button" aria-label="关闭投递编辑窗口" title="关闭" @click="closeEditors"><AppIcon name="close" :size="17" /></button><h2 id="application-editor-title">{{selected?'编辑投递':'新建投递'}}</h2>
+<label><span>公司 *</span><input v-model="form.company" autofocus required maxlength="120" @input="officialChoice=officialMatches.find(item=>item.exact)?.url||'__manual__'"></label><label><span>岗位 *</span><input v-model="form.position" required maxlength="160"></label><label v-if="!selected" class="wide official-link-field"><span>公司官网链接 <small>{{officialMatchStatus}}</small></span><BaseSelect v-model="officialChoice" :options="[{value:'__manual__',label:officialMatches.length?'手动填写其他链接':'手动填写官网链接'},...officialMatches.map(item=>({value:item.url,label:`${item.exact?'〔已匹配〕':'〔相近公司〕'} ${item.company} · ${item.url}`}))]" @update:model-value="applyOfficialCompany" /><input v-if="officialChoice==='__manual__'" v-model="officialManual" type="url" placeholder="https://careers.example.com" autocomplete="url"><small>链接按公司保存，同一公司的其他投递会自动复用。</small></label><label><span>地点</span><input v-model="form.city"></label><label><span>渠道</span><BaseSelect v-model="form.channel" :options="channels" /></label><label><span>投递日期</span><input v-model="form.appliedDate" type="date"></label><label><span>当前阶段</span><input :value="form.status==='已通过'?'Offer':['未通过','已放弃','已结束'].includes(form.status)?'已结束':selected?.stage||'已投递'" readonly /></label><label><span>状态</span><BaseSelect v-model="form.status" :options="statuses" /></label><label class="wide"><span>备注</span><textarea v-model="form.notes" maxlength="4000" rows="3"></textarea></label><div v-if="aiChanges.length||aiWarnings.length" class="ai-review wide"><p v-for="item in aiChanges" :key="item">{{item}}</p><p v-for="item in aiWarnings" :key="item" class="warn">请核对：{{item}}</p></div><p v-if="error" class="field-error wide" role="alert">{{ error }}</p><div class="actions wide"><button type="button" class="secondary detail-btn" :disabled="busy" @click="normalizeApplication"><AppIcon name="sparkles" :size="15" /><span>AI 规范</span></button><button class="primary-action" :disabled="busy">保存</button><button type="button" class="secondary" @click="closeEditors">取消</button></div></form></EditorDialog>
 </Teleport>
 
 <Teleport to="body">
-<EditorDialog v-if="eventEditor&&selected" backdrop-class="backdrop" labelled-by="schedule-editor-title" @dismiss="closeEditors"><form class="modal form" @submit.prevent="saveEvent"><button type="button" class="close icon-button" aria-label="关闭日程编辑窗口" title="关闭" @click="closeEditors"><AppIcon name="close" /></button><h2 id="schedule-editor-title">{{editingEvent?'编辑日程':'新增关联日程'}}</h2>
-<ScheduleTimeModeNotice class="wide" :mode="eventForm.timeMode" selectable @select="eventForm.timeMode=$event" /><label><span>类型</span><BaseSelect v-model="eventForm.type" :options="eventTypes" /></label><label><span>名称 *</span><input v-model="eventForm.title" autofocus required placeholder="如：一面"></label><div class="schedule-time-fields wide" :class="{'is-point':eventForm.timeMode==='point'}"><label><span>{{eventForm.timeMode==='range'?'开始时间 *':'时间 *'}}</span><input v-model="eventForm.startsAt" type="datetime-local" required></label><label v-if="eventForm.timeMode==='range'"><span>结束时间 *</span><input v-model="eventForm.endsAt" type="datetime-local" :min="eventForm.startsAt" required></label></div><label class="wide"><span>地点 / 链接</span><input v-model="eventForm.location"></label><label class="wide"><span>备注</span><textarea v-model="eventForm.notes" maxlength="4000" rows="3"></textarea></label><label v-if="editingEvent?.completed&&!editingEvent.missed&&!editingEvent.abandoned" class="wide"><span>面试回顾 · 面试官问题清单</span><textarea v-model="eventForm.interviewQuestions" maxlength="8000" rows="6" placeholder="每行记录一个面试官提出的问题"></textarea><small>与日程备注独立保存，可在面试后随时补充。</small></label><p v-if="error" class="field-error wide" role="alert">{{ error }}</p><div class="actions wide"><button :disabled="busy">{{editingEvent?'保存日程':'创建日程'}}</button><button type="button" class="secondary" @click="closeEditors">取消</button></div></form></EditorDialog>
+<EditorDialog v-if="eventEditor&&selected" backdrop-class="backdrop" labelled-by="schedule-editor-title" @dismiss="closeEditors"><form class="modal form" @submit.prevent="saveEvent"><button type="button" class="close icon-button" aria-label="关闭日程编辑窗口" title="关闭" @click="closeEditors"><AppIcon name="close" :size="17" /></button><h2 id="schedule-editor-title">{{editingEvent?'编辑日程':'新增日程'}}</h2>
+<ScheduleTimeModeNotice class="wide" :mode="eventForm.timeMode" selectable @select="eventForm.timeMode=$event" /><label><span>类型</span><BaseSelect v-model="eventForm.type" :options="eventTypes" /></label><label><span>日程名称 *</span><input v-model="eventForm.title" autofocus required placeholder="如：一面"></label><div class="schedule-time-fields wide" :class="{'is-point':eventForm.timeMode==='point'}"><label><span>{{eventForm.timeMode==='range'?'开始时间 *':'时间 *'}}</span><input v-model="eventForm.startsAt" type="datetime-local" required></label><label v-if="eventForm.timeMode==='range'"><span>结束时间 *</span><input v-model="eventForm.endsAt" type="datetime-local" :min="eventForm.startsAt" required></label></div><label class="wide"><span>地点 / 链接</span><input v-model="eventForm.location"></label><label class="wide"><span>备注</span><textarea v-model="eventForm.notes" maxlength="4000" rows="3"></textarea></label><label v-if="editingEvent?.completed&&!editingEvent.missed&&!editingEvent.abandoned" class="wide"><span>面试回顾 · 面试官问题清单</span><textarea v-model="eventForm.interviewQuestions" maxlength="8000" rows="6" placeholder="每行记录一个面试官提出的问题"></textarea><small>与日程备注独立保存，可在面试后随时补充。</small></label><p v-if="error" class="field-error wide" role="alert">{{ error }}</p><div class="actions wide"><button class="primary-action" :disabled="busy">{{editingEvent?'保存日程':'创建日程'}}</button><button type="button" class="secondary" @click="closeEditors">取消</button></div></form></EditorDialog>
 </Teleport>
 </template>
-
 <style scoped>
-.application-title {
-  min-width: 0;
-}
-
-.application-title > strong {
-  margin-right: 6px;
-}
-
-.application-note {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-muted-foreground);
-  font-size: 12px;
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.application-note b {
-  color: var(--color-card-foreground);
-  font-weight: 700;
-}
-.application-title > span { color: var(--color-card-foreground); font-weight: 500; }
-.field-error{margin:0;padding:9px 12px;border:1px solid color-mix(in srgb,var(--color-destructive) 35%,var(--color-border));border-radius:9px;color:var(--color-destructive);background:color-mix(in srgb,var(--color-destructive) 9%,var(--color-card));font-size:12px;font-weight:700}
-
-.application-overview{display:flex;align-items:center;justify-content:space-between;gap:18px}.application-title{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;color:var(--color-muted-foreground);font-size:13px}.application-title strong{color:var(--color-foreground);font-size:16px}.application-title>span{color:#526159}.application-title>i{margin:0 9px;color:#a0aaa4;font-style:normal}.application-title>small{color:var(--color-muted-foreground);font-size:13px}.application-overview>em{flex:0 0 auto;padding:4px 7px;border-radius:999px;font-size:11px;font-style:normal}.health-good{color:#167647;background:#e9f8ef}.health-watch{color:#8a5608;background:#fff3d6}.health-risk{color:#a52d2d;background:#fceaea}.application.tone-pending{border-left:5px solid #d89226}.application.tone-interview{border-left:5px solid #7a60d1}.application.tone-assessment{border-left:5px solid #4382c4}.application.tone-offer{border-left:5px solid #248459}.application.tone-stopped{border-left:5px solid #a5acb9}.flow{display:grid!important;grid-template-columns:repeat(var(--flow-slots,1),minmax(76px,1fr));align-items:flex-start;min-width:0;margin-top:17px;padding:8px 3px 6px;overflow-x:auto}.flow-node{--node-color:#718078;--node-soft:#eef2ef;position:relative;display:grid!important;width:100%;min-width:76px;justify-items:center;gap:0!important;text-align:center}.flow-node:not(:first-child)::before{content:"";position:absolute;left:calc(-50% + 14px);top:13px;width:calc(100% - 28px);height:2px;border-radius:99px;background:#dce3df}.flow-node>i{position:relative;z-index:1;display:grid;width:28px;height:28px;place-items:center;padding:0!important;border:2px solid color-mix(in srgb,var(--node-color) 72%,white);border-radius:10px;background:var(--node-soft)!important;color:var(--node-color)!important;font:800 16px "Segoe UI Symbol","Microsoft YaHei UI",sans-serif;box-shadow:0 0 0 4px #eef6ff,0 3px 8px color-mix(in srgb,var(--node-color) 16%,transparent)}.flow-node>b{max-width:124px;margin-top:7px;padding:0!important;overflow:hidden;background:none!important;color:var(--node-color)!important;font-size:13px!important;text-overflow:ellipsis;white-space:nowrap}.flow-node>small{margin-top:3px;color:var(--color-muted-foreground);font-size:11px;white-space:nowrap}.flow-applied{--node-color:#4775be;--node-soft:#eaf1fc}.flow-assessment{--node-color:#7a57ad;--node-soft:#f1ebfa}.flow-test{--node-color:#b77718;--node-soft:#fff2d9}.flow-interview{--node-color:#24828b;--node-soft:#e3f5f5}.flow-phone{--node-color:#596bc2;--node-soft:#ebedfb}.flow-offer{--node-color:#258254;--node-soft:#e3f5e9}.flow-waiting{--node-color:#b06424;--node-soft:#fff0e1}.flow-failed{--node-color:#bc4c48;--node-soft:#fde9e8}.flow-other{--node-color:#69766f;--node-soft:#edf1ef}.flow-node.done>i::after{content:"✓";position:absolute;right:-3px;top:-3px;display:grid;width:14px;height:14px;place-items:center;border:2px solid #eef6ff;border-radius:50%;background:var(--node-color);color:#fff;font-size:9px;line-height:1}.flow-node.done>i{opacity:.82}.flow-node.current>i,.flow-node.upcoming>i{border-color:var(--node-color);box-shadow:0 0 0 4px #eef6ff,0 0 0 6px color-mix(in srgb,var(--node-color) 13%,transparent),0 5px 12px color-mix(in srgb,var(--node-color) 20%,transparent)}.flow-node.upcoming>i{border-style:dashed}.flow-node.failed>i,.flow-node.success>i{background:var(--node-color)!important;color:#fff!important}.official{display:inline-flex;align-items:center;padding:10px 14px;border-radius:10px;color:var(--color-card-foreground);background:var(--color-muted);text-decoration:none}.head,.toolbar,.detail-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.head span{color:var(--color-primary);font-size:11px;font-weight:800;letter-spacing:.1em}.head h2{margin:4px 0}.toolbar{margin:18px 0}.toolbar input{flex:1}.toolbar select{width:150px}.secondary{color:var(--color-card-foreground);background:var(--color-muted)}.grid{display:grid;grid-template-columns:1fr;gap:12px}.application{display:block;padding:17px 21px 16px;color:var(--color-foreground);border:1px solid #b9d3fa;background:#eef6ff;text-align:left}.badges{display:flex;gap:7px}.badges b,.badges i{padding:5px 8px;border-radius:999px;background:#edf1ff;color:#3d55bd;font-size:12px;font-style:normal}.application i,.badges i{color:var(--color-muted-foreground);background:#eef2f6}.backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(17,24,39,.58)}.modal{position:relative;width:min(760px,100%);max-height:90vh;overflow:auto;padding:28px;border-radius:18px;background:#fff}.close{position:absolute;top:12px;right:12px;padding:4px 11px;color:var(--color-muted-foreground);background:#eef2f6;font-size:22px}.detail-head{padding-right:35px}.detail-head h2{margin:0}.actions{justify-content:flex-start;flex-wrap:wrap;margin:18px 0}.ai-button{background:#6b4fd3}.ai-review{padding:12px;border-radius:10px;background:#f4f1ff}.ai-review p{margin:4px 0;color:#476050;font-size:12px}.ai-review .warn{color:#8a5608}.offer{background:var(--color-success)}.abandon{background:#c47a1b}.reject,.danger-button{background:var(--color-destructive)}dl{display:grid;grid-template-columns:1fr 1fr;gap:10px}dl div{padding:12px;border-radius:10px;background:#f7f9fc}dl .wide,.form .wide{grid-column:1/-1}dt{color:var(--color-muted-foreground);font-size:11px}dd{margin:5px 0 0;white-space:pre-wrap}.timeline{display:grid;gap:8px}.timeline article{display:grid;gap:4px;padding:11px;border-left:3px solid #8396e9;background:#f7f9fc}.timeline span{color:var(--color-muted-foreground);font-size:12px}.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form h2{grid-column:1/-1}.form label{display:grid;gap:7px;color:var(--color-muted-foreground);font-size:13px;font-weight:700}.form select,.form textarea{width:100%;padding:12px 14px;border:1px solid #d4dbea;border-radius:10px;background:#fff;font:inherit}.official-link-field{padding:14px;border:1px solid #d9e2ef;border-radius:12px;background:#f7f9fc}.official-link-field>span{display:flex;align-items:center;justify-content:space-between;gap:12px}.official-link-field>span small,.official-link-field>small{color:#758196;font-size:11px;font-weight:500}.official-link-field input{width:100%}.feedback{position:sticky;bottom:16px;z-index:20;margin:14px auto;padding:12px 16px;border-radius:12px;color:#167647;background:#e9f8ef;box-shadow:0 8px 30px rgba(0,0,0,.12)}.feedback.danger{color:#a52d2d;background:#fceaea}.feedback button{margin-left:12px;padding:7px 11px}.empty{color:var(--color-muted-foreground)}.application-toolbar-portal{display:grid;width:100%;min-width:0;align-content:center}.application-toolbar-portal .head span{font-size:9px}.application-toolbar-portal .head h2{margin:0;font-size:17px}.application-toolbar-portal .toolbar{margin:4px 0}.application-toolbar-portal .toolbar input,.application-toolbar-portal .toolbar select{padding:8px 11px}.application-toolbar-portal .toolbar button{padding:8px 13px}.application-toolbar-portal .application-legend{margin:1px 2px 0}.application-filter-stack{width:fit-content;max-width:100%;min-width:0;flex:0 1 auto}.application-filter-fields input{width:100%;height:38px;min-width:0;padding:0 12px;border:1px solid #cbd5e1;border-radius:9px;outline:none;color:#25324a;background:#fff;font:inherit;font-size:13px;line-height:38px;box-shadow:0 1px 2px rgba(31,48,78,.04);transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
-.application-filter-fields input::placeholder{color:#8b96a8}.application-filter-fields input:hover{border-color:#9eacc1;background-color:#fbfcff}.application-filter-fields input:focus{border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(82,109,221,.13)}.application-toolbar-portal .toolbar{align-items:flex-start}.application-filter-stack .application-legend{width:100%;justify-content:flex-start}.application-heatmap{display:flex;min-width:225px;align-items:center;justify-content:flex-end;gap:12px;padding-left:14px;border-left:1px solid #d9e0eb}.heatmap-grid{display:grid;grid-template-columns:repeat(7,8px);grid-template-rows:repeat(6,8px);gap:2px}.heatmap-grid i{width:8px;height:8px;border-radius:2px;background:#e8edf5}.heatmap-grid i.outside{opacity:.28}.heatmap-grid i.level-1{background:#cddcff}.heatmap-grid i.level-2{background:#94b5f4}.heatmap-grid i.level-3{background:#5d8ddd}.heatmap-grid i.level-4{background:#2e61b5}.workspace{margin-top:12px!important}.application-legend{display:flex;align-items:center;gap:15px;margin:0 2px 10px;padding:0 4px;overflow-x:auto;color:var(--color-muted-foreground);font-size:11px;line-height:1.4;scrollbar-width:none;white-space:nowrap}.application-legend::-webkit-scrollbar{display:none}.application-legend .legend-title{padding-right:2px;color:#8a94a3;font-size:10px;font-weight:700;letter-spacing:.04em}.application-legend>span{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}.application-legend i{width:9px;height:9px;flex:0 0 9px;border:1px solid transparent;border-radius:3px}.application-legend .pending{background:#4b87cf;border-color:#3774bc}.application-legend .interview{background:#8b6cc7;border-color:#7657b3}.application-legend .assessment{background:#dc9b32;border-color:#c5841e}.application-legend .applied{background:#8b9891;border-color:#74827b}.application-legend .stopped{background:#d5665e;border-color:#bd5049}.application-legend .offer{background:#35b870;border-color:#249d5b}
-.application{--card-bg:#f7f8f8;background:var(--card-bg);transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}.application.tone-pending{--card-bg:color-mix(in srgb,#4388d0 14%,#fff);border-color:color-mix(in srgb,#4388d0 38%,var(--color-border));border-left:5px solid #4388d0}.application.tone-interview{--card-bg:color-mix(in srgb,#8968c4 13%,#fff);border-color:color-mix(in srgb,#8968c4 37%,var(--color-border));border-left:5px solid #8968c4}.application.tone-assessment{--card-bg:color-mix(in srgb,#dc9629 14%,#fff);border-color:color-mix(in srgb,#dc9629 37%,var(--color-border));border-left:5px solid #dc9629}.application.tone-applied{--card-bg:color-mix(in srgb,#7f8e87 8%,#fff);border-color:color-mix(in srgb,#7f8e87 27%,var(--color-border));border-left:5px solid #7f8e87}.application.tone-stopped{--card-bg:color-mix(in srgb,#d45f57 13%,#fff);border-color:color-mix(in srgb,#d45f57 37%,var(--color-border));border-left:5px solid #d45f57}.application.tone-offer{--card-bg:color-mix(in srgb,#2eaf69 15%,#fff);border-color:color-mix(in srgb,#2eaf69 42%,var(--color-border));border-left:5px solid #2eaf69}.application:hover{box-shadow:0 7px 20px rgba(44,61,86,.1)}.application.tone-pending:hover{border-color:color-mix(in srgb,#4388d0 58%,var(--color-border))}.application.tone-interview:hover{border-color:color-mix(in srgb,#8968c4 56%,var(--color-border))}.application.tone-assessment:hover{border-color:color-mix(in srgb,#dc9629 55%,var(--color-border))}.application.tone-applied:hover{border-color:color-mix(in srgb,#7f8e87 43%,var(--color-border))}.application.tone-stopped:hover{border-color:color-mix(in srgb,#d45f57 56%,var(--color-border))}.application.tone-offer:hover{border-color:color-mix(in srgb,#27ad5d 46%,var(--color-border));box-shadow:0 8px 24px color-mix(in srgb,#45c878 13%,transparent)}.flow-node>i{box-shadow:0 0 0 4px var(--card-bg),0 3px 8px color-mix(in srgb,var(--node-color) 16%,transparent)}.flow-node.done>i::after{border-color:var(--card-bg)}.flow-node.current>i,.flow-node.upcoming>i{box-shadow:0 0 0 4px var(--card-bg),0 0 0 6px color-mix(in srgb,var(--node-color) 13%,transparent),0 5px 12px color-mix(in srgb,var(--node-color) 20%,transparent)}
-:global(#app .application){--card-border:#b9d3fa;--card-accent:#b9d3fa;border-color:var(--card-border);border-left-color:var(--card-accent);transition:border-color 80ms ease-out, background-color 80ms ease-out}
-:global(#app .application.tone-pending){--card-border:color-mix(in srgb,#4388d0 38%,var(--color-border));--card-accent:#4388d0}
-:global(#app .application.tone-interview){--card-border:color-mix(in srgb,#8968c4 37%,var(--color-border));--card-accent:#8968c4}
-:global(#app .application.tone-assessment){--card-border:color-mix(in srgb,#dc9629 37%,var(--color-border));--card-accent:#dc9629}
-:global(#app .application.tone-applied){--card-border:color-mix(in srgb,#7f8e87 27%,var(--color-border));--card-accent:#7f8e87}
-:global(#app .application.tone-stopped){--card-border:color-mix(in srgb,#d45f57 37%,var(--color-border));--card-accent:#d45f57}
-:global(#app .application.tone-offer){--card-border:color-mix(in srgb,#2eaf69 42%,var(--color-border));--card-accent:#2eaf69}
-@media(hover:hover) and (pointer:fine){:global(#app .application:hover){border-color:var(--card-border);border-left-color:var(--card-accent);background-color:var(--card-bg);box-shadow:0 2px 6px rgba(31,48,78,.08)}}
-:global(#app .application:active){border-color:var(--card-border);border-left-color:var(--card-accent);background-color:var(--card-bg);transform:translateY(3px) scale(.994);box-shadow:inset 0 3px 7px rgba(31,48,78,.14)}
-.detail-modal{width:min(1180px,calc(100vw - 48px));max-height:94vh;padding:32px;border-radius:18px}.detail-title{margin:0 0 34px;font-size:22px}.detail-company-row{display:flex;align-items:center;justify-content:space-between;gap:24px}.company-identity{min-width:0}.company-name-line{display:flex;align-items:center;gap:8px}.company-name-line>a{display:flex;min-width:0;align-items:center;gap:10px;color:var(--color-foreground);text-decoration:none}.company-name-line strong{font-size:25px}.company-name-line>a:hover strong{color:#315fb6}.company-icon{display:grid;width:28px;height:28px;place-items:center;border-radius:50%;color:#315fb6;background:#e9f1ff;font-size:18px;font-weight:800}.company-name-line .official-link-edit{width:26px;min-width:26px;height:26px;min-height:26px;flex:0 0 26px;padding:0;border-radius:7px}.company-identity p{margin:8px 0 0;color:#596579;font-size:16px}.official-link-backdrop{z-index:60}.official-link-modal{display:grid;width:min(540px,100%);gap:16px}.official-link-modal h2,.official-link-modal p{margin:0}.official-link-modal label{display:grid;gap:7px;color:var(--color-muted-foreground);font-size:13px;font-weight:700}.official-link-modal input{width:100%}.official-link-modal .actions{margin:2px 0 0}.detail-actions{padding:18px 0;border-bottom:1px solid #d8e0eb}.detail-actions button{min-width:76px}.detail-actions .push-right{margin-left:auto}.section-heading{margin:26px 0 12px}.basic-info{padding:16px;border-radius:12px;background:var(--color-muted)}.basic-info>div{display:flex;align-items:center;gap:12px}.basic-info strong{color:var(--color-card-foreground);font-size:13px}.basic-info span{margin-right:12px;color:var(--color-muted-foreground)}.basic-info p{margin:15px 0 0;color:var(--color-muted-foreground)}.event-records{display:grid;gap:12px}.event-record{position:relative;display:grid;grid-template-columns:22px 105px minmax(0,1fr) auto;align-items:center;min-height:110px;padding:14px 16px 14px 0;border:1px solid var(--color-border);border-radius:13px;background:var(--color-card);box-shadow:var(--shadow-sm)}.event-rail{position:relative;align-self:stretch}.event-rail::before{content:"";position:absolute;left:7px;top:-27px;bottom:-27px;width:1px;background:var(--color-border)}.event-record:first-child .event-rail::before{top:50%}.event-record:last-child .event-rail::before{bottom:50%}.event-rail i{position:absolute;z-index:1;left:1px;top:50%;width:12px;height:12px;transform:translateY(-50%);border:2px solid var(--color-card);border-radius:50%;background:#3f75c5;box-shadow:0 0 0 1px #7ca1d8}.event-date{display:grid;gap:4px;padding-right:14px;border-right:1px solid var(--color-border)}.event-date strong{color:#2f63b3;font-size:17px}.event-date span{color:var(--color-muted-foreground);font-size:12px}.event-body{display:grid;min-width:0;gap:7px;padding:0 16px}.event-body>strong{font-size:15px}.event-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--color-muted-foreground);font-size:12px}.event-meta a{color:#205fc1}.event-meta b{padding:4px 8px;border:1px solid var(--color-border-strong);border-radius:8px;color:var(--color-card-foreground);background:var(--color-muted)}.event-meta i{font-style:normal;color:var(--color-muted-foreground)}.event-body p{margin:0;padding:7px 10px;border-radius:7px;color:var(--color-muted-foreground);background:var(--color-muted);font-size:12px}.event-row-actions{display:flex;align-items:center;gap:8px}.event-row-actions button{padding:9px 12px}.event-row-actions .event-delete{color:#b83d36;background:var(--color-card);border:1px solid #e5b9b5}.history-list{display:grid;margin-left:8px}.history-list article{position:relative;display:flex;gap:18px;padding:4px 0 18px 20px;border-left:2px solid var(--color-border)}.history-list article:last-child{padding-bottom:4px}.history-list article>i{position:absolute;left:-7px;top:7px;width:12px;height:12px;border:2px solid var(--color-card);border-radius:50%;background:#5eb288}.history-list article>div{display:grid;gap:5px}.history-list article strong{font-size:14px}.history-list article span{color:var(--color-muted-foreground);font-size:12px}@media(min-width:721px) and (min-height:620px){.workspace{display:flex;height:calc(100vh - 108px);min-height:0;flex-direction:column;overflow:hidden}.workspace>.head,.workspace>.toolbar,.workspace>.application-legend{flex:0 0 auto}.workspace>.grid{min-height:0;flex:1 1 auto;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;padding:12px 7px 18px 2px;border-top:1px solid var(--color-border);scrollbar-width:thin;scrollbar-color:var(--color-border-strong) transparent}.workspace>.grid::-webkit-scrollbar{width:7px}.workspace>.grid::-webkit-scrollbar-track{background:transparent}.workspace>.grid::-webkit-scrollbar-thumb{border-radius:99px;background:var(--color-border-strong)}.workspace>.empty{min-height:0;flex:1 1 auto;padding-top:18px;border-top:1px solid var(--color-border)}}
-@media(max-width:720px){.application-toolbar-portal,.application-filter-stack{box-sizing:border-box;width:100%;max-width:100%;min-width:0}.application-toolbar-portal{overflow:visible}.application-toolbar-portal .toolbar{margin:4px 0 0}.application-filter-fields{width:100%}.application-filter-fields>*{width:100%;max-width:100%;min-width:0}.application-heatmap{width:100%;min-width:0;justify-content:space-between;gap:16px;padding:12px 2px 2px;border-top:1px solid #d9e0eb;border-left:0}.application-legend{width:100%;max-width:100%;flex-wrap:wrap;gap:6px 12px;margin:9px 0 0;padding:0 2px 3px;overflow:visible;white-space:normal}.application-legend>span{white-space:nowrap}.toolbar{width:100%;max-width:100%;min-width:0;align-items:stretch;flex-direction:column}.toolbar select{width:auto}.grid,.form,dl{min-width:0;grid-template-columns:1fr}.application{width:100%;min-width:0;padding:16px 14px}.application-overview{align-items:flex-start;flex-direction:column}.application-title{min-width:0}.application-title strong{font-size:15px}.application-title>i{margin-inline:5px}.flow{width:100%;max-width:100%;scroll-snap-type:x proximity}.flow-node{scroll-snap-align:start}.form .wide,dl .wide{grid-column:auto}.detail-modal{width:100%;padding:22px 16px}.detail-title{margin-bottom:24px}.detail-company-row{align-items:flex-start}.company-name-line strong{font-size:21px}.detail-actions .push-right{margin-left:0}.basic-info>div{align-items:flex-start;flex-direction:column;gap:5px}.event-record{grid-template-columns:16px 78px minmax(0,1fr);padding-right:10px}.event-body{padding:0 10px}.event-row-actions{grid-column:2/-1;justify-content:flex-end;margin-top:10px}.event-date strong{font-size:14px}}
-@media(min-width:721px){.application-toolbar-portal .application-legend{transform:translateY(7px)}}
-</style>
-<style scoped>
-.detail-modal {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.detail-fixed-header { flex: none; border-bottom: 1px solid var(--color-border); }
-.detail-fixed-header .detail-actions { margin-bottom: 0; border-bottom: 0; }
-.detail-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 8px;
-  scrollbar-gutter: stable;
-}
-</style>
-<style scoped>
-.application-overview {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(160px, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-}
-
-.application-title {
-  grid-column: 1;
-}
-
-.application-note {
-  grid-column: 2;
-}
-
-.application-overview > em {
-  grid-column: 3;
-}
-
-.application-title > i {
-  background: transparent !important;
-}
-
-:global(:root[data-theme="dark"] .application-title > i) {
-  color: var(--color-muted-foreground);
-}
-
+.backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; }
+.modal { position: relative; width: min(720px, 100%); max-height: 90vh; overflow: auto; padding: 24px; }
+.close { position: absolute; top: 14px; right: 14px; }
+.detail-modal { display: flex; flex-direction: column; width: min(960px, calc(100vw - 40px)); max-height: 90vh; overflow: hidden; padding: 24px 28px; }
+.detail-fixed-header { flex: none; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
+.detail-company-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-right: 44px; }
+.company-identity { min-width: 0; }
+.company-name-line { display: flex; align-items: center; gap: 8px; }
+.company-name-line > a { display: inline-flex; align-items: center; gap: 6px; color: var(--color-foreground); text-decoration: none; }
+.company-name-line > a:hover { color: var(--color-primary); }
+.company-name-line strong { font-size: 20px; font-weight: 650; }
+.detail-position-line { margin: 4px 0 0; color: var(--color-muted-foreground); font-size: 14px; }
+.badges { display: flex; gap: 6px; flex: none; }
+.badges b, .badges i { padding: 4px 9px; border-radius: 999px; font-size: 12px; font-style: normal; font-weight: 600; }
+.badges b { color: var(--color-primary); background: var(--surface-selected); }
+.badges i { color: var(--color-muted-foreground); background: var(--color-muted); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.detail-actions { margin-top: 16px; }
+.detail-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; }
+.detail-actions .push-right { margin-left: auto; }
+.detail-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.section-heading { margin: 20px 0 10px; font-size: 14px; font-weight: 650; color: var(--color-foreground); }
+.basic-info { padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-muted); }
+.basic-info > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13.5px; }
+.basic-info strong { color: var(--color-muted-foreground); font-size: 12.5px; font-weight: 600; }
+.basic-info span { color: var(--color-foreground); margin-right: 12px; }
+.basic-info p { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border); color: var(--color-foreground); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.basic-info p b { display: block; margin-bottom: 4px; color: var(--color-muted-foreground); font-size: 12px; }
+.event-records { display: grid; gap: 10px; }
+.event-record { position: relative; display: grid; grid-template-columns: 20px 96px minmax(0, 1fr) auto; align-items: center; padding: 12px 14px 12px 6px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-card); }
+.event-rail { position: relative; align-self: stretch; }
+.event-rail::before { content: ''; position: absolute; left: 7px; top: -18px; bottom: -18px; width: 1px; background: var(--color-border); }
+.event-record:first-child .event-rail::before { top: 50%; }
+.event-record:last-child .event-rail::before { bottom: 50%; }
+.event-rail i { position: absolute; z-index: 1; left: 2px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%); border: 2px solid var(--color-card); border-radius: 50%; background: var(--color-primary); }
+.event-date { display: grid; gap: 2px; padding-right: 12px; border-right: 1px solid var(--color-border); }
+.event-date strong { color: var(--color-foreground); font-size: 14px; font-weight: 650; }
+.event-date span { color: var(--color-muted-foreground); font-size: 12px; }
+.event-body { display: grid; min-width: 0; gap: 5px; padding: 0 14px; }
+.event-body > strong { font-size: 14px; color: var(--color-foreground); }
+.event-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--color-muted-foreground); font-size: 12px; }
+.event-meta a { display: inline-flex; align-items: center; gap: 3px; }
+.event-meta b { padding: 2px 7px; border-radius: 4px; color: var(--color-foreground); background: var(--color-muted); font-weight: 550; }
+.event-meta i { font-style: normal; color: var(--color-muted-foreground); }
+.event-body p { margin: 0; padding: 6px 10px; border-radius: 6px; color: var(--color-muted-foreground); background: var(--color-muted); font-size: 12.5px; }
+.event-review { margin-top: 6px; border-top: 1px solid var(--color-border); }
+.event-review summary { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; color: var(--color-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.event-review p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.event-row-actions { display: flex; align-items: center; gap: 6px; }
+.history-list { display: grid; margin-left: 8px; }
+.history-list article { position: relative; display: flex; gap: 14px; padding: 4px 0 14px 18px; border-left: 1.5px solid var(--color-border); }
+.history-list article:last-child { padding-bottom: 4px; }
+.history-list article > i { position: absolute; left: -6px; top: 7px; width: 10px; height: 10px; border: 2px solid var(--color-card); border-radius: 50%; background: var(--color-success); }
+.history-list article > div { display: grid; gap: 2px; }
+.history-list article strong { font-size: 13.5px; color: var(--color-foreground); }
+.history-list article span { color: var(--color-muted-foreground); font-size: 12px; }
+.official-link-backdrop { z-index: 60; }
+.official-link-modal { display: grid; width: min(500px, 100%); gap: 14px; }
+.official-link-modal h2, .official-link-modal p { margin: 0; }
+.official-link-modal label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-foreground); }
+.official-link-modal input { width: 100%; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form h2 { grid-column: 1 / -1; margin: 0 0 4px; }
+.form .wide { grid-column: 1 / -1; }
+.form label { display: grid; gap: 6px; color: var(--color-foreground); font-size: 13px; font-weight: 550; }
+.form label > small { color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; }
+.official-link-field { padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-muted); }
+.official-link-field > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.official-link-field > span small { color: var(--color-muted-foreground); font-size: 11.5px; font-weight: 450; }
+.ai-review { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border)); border-radius: var(--radius-md); background: var(--surface-selected); }
+.ai-review p { margin: 3px 0; color: var(--color-foreground); font-size: 12.5px; }
+.ai-review .warn { color: var(--color-warning); }
+.field-error { margin: 0; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-destructive) 35%, var(--color-border)); border-radius: var(--radius-md); color: var(--color-destructive); background: color-mix(in srgb, var(--color-destructive) 8%, var(--color-card)); font-size: 12.5px; font-weight: 600; }
+.schedule-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.schedule-time-fields.is-point { grid-template-columns: 1fr; }
+.empty { color: var(--color-muted-foreground); font-size: 13px; }
 @media (max-width: 720px) {
-  .application-overview {
-    display: flex;
-  }
-
-  .application-note {
-    width: 100%;
-  }
+  .form, .schedule-time-fields { grid-template-columns: 1fr; }
+  .detail-modal { width: 100%; padding: 18px 16px; }
+  .detail-actions .push-right { margin-left: 0; }
+  .event-record { grid-template-columns: 16px 76px minmax(0, 1fr); gap: 4px; }
+  .event-row-actions { grid-column: 2 / -1; justify-content: flex-end; margin-top: 8px; }
 }
-.basic-info p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.basic-info p b { display: block; margin-bottom: 5px; color: var(--color-muted-foreground); font-size: 12px; }
-.event-review { margin-top: 12px; border-top: 1px solid var(--color-border); }
-.event-review summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-primary); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
-.event-review summary::-webkit-details-marker { display: none; }
-.event-review summary::after { content: ''; width: 7px; height: 7px; flex: none; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .18s ease; }
-.event-review[open] summary::after { transform: rotate(225deg); }
-.event-review summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
-.event-review p { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.form label > small { color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; line-height: 1.5; }
-.schedule-time-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; min-width:0; }
-.schedule-time-fields.is-point { grid-template-columns:minmax(0,1fr); }
-.schedule-time-fields input { width:100%; min-width:0; }
-.application-filter-stack { width:min(100%, 920px); flex:1 1 620px; }
-.application-heatmap { align-items:flex-start; }
-.heatmap-calendar { display:grid; gap:5px; justify-items:center; }
-.heatmap-caption { color:var(--color-muted-foreground); font-size:10px; line-height:1; white-space:nowrap; }
-.heatmap-controls { display: grid; gap: 6px; justify-items: center; }
-.heatmap-controls strong { color: var(--color-foreground); font-size: 12px; white-space: nowrap; }
-.heatmap-controls > div { display: flex; gap: 6px; }
-.heatmap-controls button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-primary);
-  background: var(--color-card);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.heatmap-controls button:hover:not(:disabled) { border-color: var(--color-primary); background: var(--surface-hover); }
-.heatmap-controls button:disabled { border-color: var(--color-border); color: var(--color-muted-foreground); background: transparent; opacity: .75; }
-.heatmap-controls button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-@media (pointer: coarse) {
-  .heatmap-controls button { min-height: 44px; }
-}
-.application-stage-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:8px; }
-.application-stage-tabs button { min-height:32px; padding:6px 11px; border:1px solid var(--color-border); border-radius:999px; color:var(--color-muted-foreground); background:var(--color-card); font-size:12px; font-weight:650; line-height:1.25; white-space:nowrap; transition:color .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease; }
-.application-stage-tabs button:hover { border-color:var(--color-primary); color:var(--color-primary); }
-.application-stage-tabs button.active { border-color:color-mix(in srgb,var(--color-primary) 58%,var(--color-border)); color:var(--color-primary); background:color-mix(in srgb,var(--color-primary) 12%,var(--color-card)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-primary) 12%,transparent); }
-.application-stage-tabs button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
-@media(max-width:720px) { .application-filter-stack { flex:0 0 auto; } }
-@media(max-width:600px) { .schedule-time-fields { grid-template-columns:minmax(0,1fr); } }
-.flow-node.abandoned { --node-color:#858d97; --node-soft:#eceff2; }
-:root[data-theme="dark"] .flow-node.abandoned { --node-color:#a1a8b0; --node-soft:#2b3036; }
-:root #app .flow-node.flow-other { --node-color:#347f9d; --node-soft:#e0f1f7; }
-:root[data-theme="dark"] #app .flow-node.flow-other { --node-color:#63b8d2; --node-soft:#1e3b45; }
-.application-overview > em { padding: 0; border: 0; background: transparent; font-weight: 650; }
-.application-overview > .health-good { color: var(--color-success); }
-.application-overview > .health-watch { color: var(--color-warning); }
-.application-overview > .health-risk { color: var(--color-destructive); }
 </style>
 
 <style src="./ProductApplications.presentation.css"></style>

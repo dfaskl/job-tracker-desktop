@@ -5,8 +5,6 @@ import './design-tokens.css'
 import './style.css'
 import './workspace-design.css'
 import './workspace-layout.css'
-import './editorial-theme.css'
-import './workspace-surfaces.css'
 
 try {
   const savedTheme = localStorage.getItem('job-tracker-theme')
@@ -16,4 +14,4 @@ try {
   delete document.documentElement.dataset.theme
 }
 
-createApp(App).component('AppIcon',AppIcon).mount('#app')
+createApp(App).component('AppIcon', AppIcon).mount('#app')

@@ -1,171 +1,408 @@
-/* Page-owned presentation. Scoped to the active workspace to protect cached pages. */
+/* Applications page styles (scoped to data-page="applications" and modals). */
+#app .product-shell[data-page="applications"] .application-toolbar-portal {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
 
-#app :where(.product-shell[data-page="applications"]) :is(.application,.event-chip) { border-radius:10px; }
+#app .product-shell[data-page="applications"] .toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
 
-@media (min-width: 821px) and (min-height: 620px) {
+#app .product-shell[data-page="applications"] .application-filter-stack {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
 
-  #app :where(.product-shell[data-page="applications"]):has(.application-page),
-  #app :where(.product-shell[data-page="applications"]):has(.application-page) .app-stage,
-  #app :where(.product-shell[data-page="applications"]):has(.application-page) .product-shell {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
+#app .product-shell[data-page="applications"] .application-filter-fields {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 560px;
 }
-#app :where(.product-shell[data-page="applications"]) .application { background-image: none; box-shadow: none; transition: border-color .18s, background-color .18s; }
-#app :where(.product-shell[data-page="applications"]) .application:hover { transform: none; box-shadow: 0 0 0 1px var(--color-border-strong); }
-#app :where(.product-shell[data-page="applications"]) .application-title strong { font-weight: 650; }
-#app :where(.product-shell[data-page="applications"]) .application-legend { font-size: 12px; }
-#app :where(.product-shell[data-page="applications"]) .application-heatmap { box-shadow: none; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-pending { --stage-tint: #4383c9; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-interview { --stage-tint: #8661bc; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-assessment { --stage-tint: #bd861c; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-applied { --stage-tint: #74827b; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-stopped { --stage-tint: #c55e59; }
-#app :where(.product-shell[data-page="applications"]) .application.tone-offer { --stage-tint: #298e5b; }
-:root:not([data-theme="dark"]) #app :where(.product-shell[data-page="applications"]) .application[class*="tone-"] { --card-bg: color-mix(in srgb,var(--stage-tint) 18%,var(--color-card)); border-color: color-mix(in srgb,var(--stage-tint) 30%,var(--color-border)); border-left-color: var(--stage-tint); }
-#app :where(.product-shell[data-page="applications"]) .heatmap-controls button { min-height: 28px; }
-#app :where(.product-shell[data-page="applications"]) button.application,
-:root:not([data-theme="dark"]) #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"],
-:root[data-theme="dark"] #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"] {
-  margin: 0; padding: 17px 16px 18px 19px; border: 1px solid var(--color-border);
-  border-left: 3px solid var(--stage-tint, var(--color-primary)); border-radius: 10px;
-  box-shadow: var(--shadow-panel);
-}
-#app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"] {
-  background: color-mix(in srgb, var(--stage-tint) 5%, var(--color-card));
-}
-@media (hover: hover) and (pointer: fine) {
-  #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"]:hover {
-    background: color-mix(in srgb, var(--stage-tint) 9%, var(--color-card));
-  }
-}
-#app :where(.product-shell[data-page="applications"]) .workspace > .grid > .application {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 120px;
-}
-#app :where(.product-shell[data-page="applications"]) button.application:hover { border-color: var(--color-border-strong); border-left-color: var(--stage-tint, var(--color-primary)); box-shadow: 0 2px 10px rgb(24 32 56 / 5%); }
-#app :where(.product-shell[data-page="applications"]) button.application:focus-visible { outline-offset: -3px; }
-#app :where(.product-shell[data-page="applications"]) .application-overview { min-width: 0; }
-:root[data-theme="dark"] #app :where(.product-shell[data-page="applications"]) .application .flow-node > i {
-  box-shadow: 0 0 0 4px var(--color-card);
-}
-#app :where(.product-shell[data-page="applications"]) .application .flow-node:is(.success, .failed) { background: transparent; }
-#app :where(.product-shell[data-page="applications"]) .application-arrival { position: relative; }
-#app :where(.product-shell[data-page="applications"]) .application-arrival::after { position: absolute; inset: 0; z-index: 1; border: 1px solid var(--color-primary); background: color-mix(in srgb, var(--color-primary) 18%, transparent); content: ""; pointer-events: none; animation: application-arrival-flash 1.45s ease-in-out both; }
-:root[data-theme="dark"] #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"] {
-  color: var(--color-foreground);
-  border-color: var(--color-border);
-  border-left-color: var(--stage-tint);
-}
-:root[data-theme="dark"] #app :where(.product-shell[data-page="applications"]) .application-title :is(small, i) { color: var(--color-muted-foreground); }
-#app :where(.product-shell[data-page="applications"]) .workspace > .grid > .application:last-child { border-bottom: 1px solid var(--color-border); }
 
-:root:not([data-theme="dark"]) #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"],
-:root[data-theme="dark"] #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"] {
-  --card-bg: var(--color-card);
-  border-radius: 5px;
-  background: var(--color-card);
+#app .product-shell[data-page="applications"] .search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--color-muted-foreground);
+  pointer-events: none;
 }
-:root #app :where(.product-shell[data-page="applications"]) button.application[class*="tone-"]:hover { background: var(--surface-hover); }
-#app :where(.product-shell[data-page="applications"]) .application-title strong { font-family: var(--font-display); font-size: 19px; }
-#app :where(.product-shell[data-page="applications"]) .application-title > span { color: var(--color-foreground); }
-#app :where(.product-shell[data-page="applications"]) .application .flow-node > i { --card-bg: var(--color-card); }
-@media (min-width: 821px) {
-  #app :where(.product-shell[data-page="applications"]) .application .flow {
-    grid-template-columns: repeat(var(--flow-slots, 1), minmax(76px, min(152px, calc(100% / var(--flow-slots, 1)))));
-  }
+
+#app .product-shell[data-page="applications"] .application-filter-fields input {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding-left: 34px;
+  font-size: 13.5px;
 }
-:is(:root, :root[data-theme="dark"]) #app :where(.product-shell[data-page="applications"]) button.application.workspace-light-surface[class*="tone-"] {
-  border-inline-start: 3px solid var(--stage-tint, var(--color-primary));
-  border-radius: 12px;
-  background: var(--surface-light), linear-gradient(105deg, color-mix(in srgb, var(--stage-tint, var(--color-primary)) 8%, var(--home-glass)), var(--home-glass) 66%);
+
+#app .product-shell[data-page="applications"] .application-stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
-:is(:root, :root[data-theme="dark"]) #app :where(.product-shell[data-page="applications"]) button.application.workspace-light-surface:hover {
-  border-color: var(--workspace-edge);
-  border-inline-start-color: var(--stage-tint, var(--color-primary));
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #app .product-shell[data-page="applications"] .workspace-light-tilt[data-pointer-active]:not(:focus-within, .application-arrival) {
-    transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-    border-color: color-mix(in srgb, var(--workspace-tint) 68%, var(--color-border));
-  }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #app .product-shell[data-page="applications"] .workspace-light-tilt[data-pointer-active]:not(.application) {
-    border-color: transparent;
-    background:
-      var(--surface-light) padding-box,
-      linear-gradient(var(--home-glass), var(--home-glass)) padding-box,
-      radial-gradient(ellipse at var(--light-x) var(--light-y), var(--workspace-tint), var(--workspace-edge) 72%) border-box;
-  }
-}
-/* Records share one header, one progress rail, and one semantic stage accent. */
-#app .product-shell[data-page="applications"] .topbar {
-  padding: var(--space-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-card);
-  box-shadow: var(--shadow-panel);
-}
-#app .product-shell[data-page="applications"] .application-filter-fields input { min-height: 42px; }
-#app .product-shell[data-page="applications"] .application-stage-tabs { gap: 6px; }
+
 #app .product-shell[data-page="applications"] .application-stage-tabs button {
-  min-height: var(--control-height-compact);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted-foreground);
+  background: var(--color-card);
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
 }
+
+#app .product-shell[data-page="applications"] .application-stage-tabs button:hover {
+  color: var(--color-foreground);
+  border-color: var(--color-border-strong);
+  background: var(--surface-hover);
+}
+
 #app .product-shell[data-page="applications"] .application-stage-tabs button.active {
   color: var(--color-on-primary);
   border-color: var(--color-primary);
   background: var(--color-primary);
 }
-#app .product-shell[data-page="applications"] button.application.workspace-light-surface[class*="tone-"] {
-  padding: 18px 20px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--stage-tint) 7%, var(--color-card)), var(--color-card) 70%);
-  box-shadow: var(--shadow-panel);
-  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+#app .product-shell[data-page="applications"] .application-stage-tabs button.active .stage-dot {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7);
 }
-#app .product-shell[data-page="applications"] .application-title { gap: 6px 10px; }
-#app .product-shell[data-page="applications"] .application-title strong { font-size: 18px; }
-#app .product-shell[data-page="applications"] .application-title > span { font-size: 14px; }
-#app .product-shell[data-page="applications"] .flow-node > b { font-size: 12px; }
-#app .product-shell[data-page="applications"] .flow-node > small { font-size: 11px; }
-#app .product-shell[data-page="applications"] .workspace > .empty {
+
+.stage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.stage-dot.pending { background: var(--stage-pending); }
+.stage-dot.interview { background: var(--stage-interview); }
+.stage-dot.assessment { background: var(--stage-assessment); }
+.stage-dot.applied { background: var(--stage-applied); }
+.stage-dot.stopped { background: var(--stage-stopped); }
+.stage-dot.offer { background: var(--stage-offer); }
+
+/* Mini heatmap */
+#app .product-shell[data-page="applications"] .application-heatmap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--color-border);
+  flex: none;
+}
+
+#app .product-shell[data-page="applications"] .heatmap-calendar {
   display: grid;
-  min-height: 180px;
-  place-content: center;
-  padding: 24px;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-lg);
+  gap: 4px;
+  justify-items: center;
+}
+
+#app .product-shell[data-page="applications"] .heatmap-caption {
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+}
+
+#app .product-shell[data-page="applications"] .heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 8px);
+  grid-template-rows: repeat(6, 8px);
+  gap: 2px;
+}
+
+#app .product-shell[data-page="applications"] .heatmap-grid i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--color-muted);
+}
+#app .product-shell[data-page="applications"] .heatmap-grid i.outside { opacity: 0.25; }
+#app .product-shell[data-page="applications"] .heatmap-grid i.level-1 { background: color-mix(in srgb, var(--color-primary) 26%, var(--color-muted)); }
+#app .product-shell[data-page="applications"] .heatmap-grid i.level-2 { background: color-mix(in srgb, var(--color-primary) 50%, var(--color-muted)); }
+#app .product-shell[data-page="applications"] .heatmap-grid i.level-3 { background: color-mix(in srgb, var(--color-primary) 75%, var(--color-muted)); }
+#app .product-shell[data-page="applications"] .heatmap-grid i.level-4 { background: var(--color-primary); }
+
+#app .product-shell[data-page="applications"] .heatmap-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+#app .product-shell[data-page="applications"] .heatmap-controls strong {
+  color: var(--color-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#app .product-shell[data-page="applications"] .heatmap-controls > div {
+  display: flex;
+  gap: 4px;
+}
+#app .product-shell[data-page="applications"] .heatmap-controls button {
+  display: inline-grid;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-foreground);
   background: var(--color-card);
 }
-@media (hover: hover) {
-  #app .product-shell[data-page="applications"] button.application.workspace-light-surface[class*="tone-"]:hover {
-    border-color: color-mix(in srgb, var(--stage-tint) 55%, var(--color-border));
-    border-inline-start-color: var(--stage-tint);
-    box-shadow: var(--shadow-panel);
-  }
+#app .product-shell[data-page="applications"] .heatmap-controls button:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--surface-hover);
 }
-@media (max-width: 680px) {
-  #app .product-shell[data-page="applications"] button.application.workspace-light-surface[class*="tone-"] { padding: 16px; }
-  #app .product-shell[data-page="applications"] .application-title { align-items: baseline; flex-wrap: wrap; }
-  #app .product-shell[data-page="applications"] .application-heatmap { display: none; }
+
+/* Workspace list */
+#app .product-shell[data-page="applications"] .workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
+
+#app .product-shell[data-page="applications"] .workspace > .grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 2px 2px 16px;
+}
+
+/* Application cards: 4-6% subtle semantic tint + 3px left accent, ZERO gradients, ZERO 3D tilt */
+#app .product-shell[data-page="applications"] .application {
+  --stage-tint: var(--stage-applied);
+  position: relative;
+  display: block;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--stage-tint) 22%, var(--color-border));
+  border-left: 3px solid var(--stage-tint);
+  border-radius: var(--radius-lg);
+  color: var(--color-foreground);
+  background: color-mix(in srgb, var(--stage-tint) 5%, var(--color-card));
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 128px;
+}
+
+:root[data-theme="dark"] #app .product-shell[data-page="applications"] .application {
+  background: color-mix(in srgb, var(--stage-tint) 7%, var(--color-card));
+}
+
+#app .product-shell[data-page="applications"] .application:hover {
+  border-color: color-mix(in srgb, var(--stage-tint) 42%, var(--color-border-strong));
+  border-left-color: var(--stage-tint);
+  background: color-mix(in srgb, var(--stage-tint) 8%, var(--color-card));
+}
+
+#app .product-shell[data-page="applications"] .application.tone-pending { --stage-tint: var(--stage-pending); }
+#app .product-shell[data-page="applications"] .application.tone-interview { --stage-tint: var(--stage-interview); }
+#app .product-shell[data-page="applications"] .application.tone-assessment { --stage-tint: var(--stage-assessment); }
+#app .product-shell[data-page="applications"] .application.tone-applied { --stage-tint: var(--stage-applied); }
+#app .product-shell[data-page="applications"] .application.tone-stopped { --stage-tint: var(--stage-stopped); }
+#app .product-shell[data-page="applications"] .application.tone-offer { --stage-tint: var(--stage-offer); }
+
+#app .product-shell[data-page="applications"] .application-arrival::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-primary);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  content: '';
+  pointer-events: none;
+  animation: application-arrival-flash 1.4s ease-in-out both;
+}
+
 #app .product-shell[data-page="applications"] .application-overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 6px 16px;
+  gap: 6px 14px;
 }
-#app .product-shell[data-page="applications"] .application-overview > .application-title { grid-column: 1; }
-#app .product-shell[data-page="applications"] .application-note { grid-column: 1; max-width: 100%; }
-#app .product-shell[data-page="applications"] .application-overview > em { grid-column: 2; grid-row: 1; }
-#app .product-shell[data-page="applications"] .flow { margin-top: 14px; padding-block: 2px; }
+
+#app .product-shell[data-page="applications"] .application-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+#app .product-shell[data-page="applications"] .application-title strong {
+  color: var(--color-foreground);
+  font-size: 15.5px;
+  font-weight: 650;
+}
+
+#app .product-shell[data-page="applications"] .application-title .position {
+  color: var(--color-foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+#app .product-shell[data-page="applications"] .application-title small {
+  padding: 1px 7px;
+  border-radius: 4px;
+  color: var(--color-muted-foreground);
+  background: var(--color-muted);
+  font-size: 12px;
+}
+
+#app .product-shell[data-page="applications"] .application-note {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--color-muted-foreground);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app .product-shell[data-page="applications"] .application-overview > em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#app .product-shell[data-page="applications"] .health-good { color: var(--color-success); }
+#app .product-shell[data-page="applications"] .health-watch { color: var(--color-warning); }
+#app .product-shell[data-page="applications"] .health-risk { color: var(--color-destructive); }
+
+/* Flow timeline inside card */
+#app .product-shell[data-page="applications"] .flow {
+  display: grid;
+  grid-template-columns: repeat(var(--flow-slots, 1), minmax(84px, 148px));
+  align-items: start;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 4px 2px 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+#app .product-shell[data-page="applications"] .flow-node {
+  --node-color: var(--stage-applied);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  min-width: 84px;
+}
+
+#app .product-shell[data-page="applications"] .flow-node:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(-50% + 16px);
+  top: 13px;
+  width: calc(100% - 32px);
+  height: 1.5px;
+  background: var(--color-border-strong);
+}
+
+#app .product-shell[data-page="applications"] .flow-node > i {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--node-color) 55%, var(--color-border));
+  border-radius: 8px;
+  color: var(--node-color);
+  background: color-mix(in srgb, var(--node-color) 11%, var(--color-card));
+  font-style: normal;
+}
+
+#app .product-shell[data-page="applications"] .flow-node.upcoming > i {
+  border-style: dashed;
+}
+
+#app .product-shell[data-page="applications"] .flow-node.done > i {
+  opacity: 0.85;
+}
+
+#app .product-shell[data-page="applications"] .flow-node.success > i,
+#app .product-shell[data-page="applications"] .flow-node.failed > i {
+  border-color: var(--node-color);
+  color: #ffffff;
+  background: var(--node-color);
+}
+
+#app .product-shell[data-page="applications"] .flow-node > b {
+  max-width: 120px;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--color-foreground);
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app .product-shell[data-page="applications"] .flow-node > small {
+  margin-top: 2px;
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Unified semantic node colors matching card tones */
+#app .product-shell[data-page="applications"] .flow-applied { --node-color: var(--stage-applied); }
+#app .product-shell[data-page="applications"] .flow-assessment { --node-color: var(--stage-assessment); }
+#app .product-shell[data-page="applications"] .flow-test { --node-color: var(--stage-test); }
+#app .product-shell[data-page="applications"] .flow-interview { --node-color: var(--stage-interview); }
+#app .product-shell[data-page="applications"] .flow-phone { --node-color: var(--stage-pending); }
+#app .product-shell[data-page="applications"] .flow-offer { --node-color: var(--stage-offer); }
+#app .product-shell[data-page="applications"] .flow-waiting { --node-color: var(--stage-pending); }
+#app .product-shell[data-page="applications"] .flow-failed { --node-color: var(--stage-stopped); }
+#app .product-shell[data-page="applications"] .flow-other { --node-color: var(--stage-applied); }
+#app .product-shell[data-page="applications"] .flow-node.abandoned { --node-color: var(--stage-applied); opacity: 0.6; }
+
+#app .product-shell[data-page="applications"] .workspace > .empty {
+  display: grid;
+  min-height: 160px;
+  place-content: center;
+  padding: 24px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-muted-foreground);
+  background: var(--color-card);
+}
+
+#app .product-shell[data-page="applications"] .feedback {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+
+@media (max-width: 900px) {
+  #app .product-shell[data-page="applications"] .application-heatmap { display: none; }
+}
 @media (max-width: 680px) {
-  #app .product-shell[data-page="applications"] .application-overview { grid-template-columns: minmax(0, 1fr); }
-  #app .product-shell[data-page="applications"] .application-overview > em { grid-column: 1; grid-row: auto; }
+  #app .product-shell[data-page="applications"] .application { padding: 14px; }
+  #app .product-shell[data-page="applications"] .application-overview { grid-template-columns: 1fr; }
 }

@@ -1,91 +1,12 @@
-/* Continuous work surfaces: rhythm comes from type, columns and rules. */
-
-/* Application records can be individual cards within one scrollable list. */
-#app .workspace { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-#app .workspace > .grid { gap:12px; padding:6px var(--workspace-inset) 16px; }
-@keyframes application-arrival-flash { 0%, 38%, 75%, 100% { opacity: 0; } 16%, 56% { opacity: 1; } }
-
-/* Mail reads as a three-column workbench, instead of three floating cards. */
-#app .mail-grid .application-match { padding: 12px 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; }
-
-/* The calendar grid is the structure; the event rail needs only a divider. */
-
-/* Summary metrics and the interview records list. */
-#app .summary-grid article {
-  min-height: 0; padding: 17px 18px; border: 0; border-right: 1px solid var(--color-border);
-  border-radius: 0; background: transparent; box-shadow: none;
-}
-#app .summary-grid article:nth-child(odd) { padding-left: 0; }
-#app .summary-grid article:nth-child(even) { border-right: 0; }
-
-/* Settings and administration follow the same document-like section rhythm. */
-#app .settings-column .metrics-row { gap: 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
-#app .settings-column .metrics-row div { border: 0; border-right: 1px solid var(--color-border); border-radius: 0; background: transparent; }
-#app .settings-column .metrics-row div:last-child { border-right: 0; }
-@media (max-width: 640px) {
-  #app .settings-column .metrics-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #app .settings-column .metrics-row div { padding: 10px 8px; }
+/* Shared workspace layout utilities. */
+#app .workspace {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-/* Legacy dark-theme fills used strong selectors; keep the new workbench flat. */
-:root[data-theme="dark"] #app .dashboard-panel,
-:root[data-theme="dark"] #app .details-column,
-:root[data-theme="dark"] #app .timeline-column,
-:root[data-theme="dark"] #app .schedule-advice,
-:root[data-theme="dark"] #app .workspace,
-:root[data-theme="dark"] #app .event-sandbox,
-:root[data-theme="dark"] #app .event-sandbox :is(.calendar-pane, .selected-list),
-:root[data-theme="dark"] #app .selected-list :is(h3, .selected-scroll),
-:root[data-theme="dark"] #app .settings-column > .card,
-:root[data-theme="dark"] #app .admin-grid :is(.card, .summary-grid article, .registration, .health-grid > div) {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-:root[data-theme="dark"] #app .settings-column .metrics-row div { background: transparent !important; }
-
-/* CareerFlow's shared page rhythm: whitespace separates sections; rules do not. */
-#app hr { display: none; }
-#app :is(.sidebar, .sidebar nav, .sidebar-account, .topbar, .sidebar nav, .sidebar-account) {
-  border-color: transparent;
-}
-#app .sidebar { border-right: 0; }
-#app .sidebar nav { border-top: 0; }
-#app .sidebar-account { border-top: 0; }
-#app .topbar { border-bottom: 0; }
-
-/* Home */
-
-/* Mail: keep the three work areas distinct by spacing, not column rules. */
-#app .mail-cards article,
-#app .mail-grid .application-match { border: 0; border-radius: 8px; }
-
-/* Analytics and summary */
-#app .summary-grid article { border: 0; border-radius: 10px; background: var(--color-muted); }
-
-/* Interview summary */
-
-/* Calendar and records: preserve the calendar grid and status accents. */
-
-/* Settings and admin */
-#app .settings-column .metrics-row { gap: 8px; border: 0; }
-#app .settings-column .metrics-row div { border: 0; border-radius: 9px; background: var(--color-muted); }
-#app .audit-scroll > div,
-#app .users-card article,
-#app .detail-modal header,
-#app .detail-scroll > article { border: 0; }
-#app .audit-scroll > div,
-#app .users-card article,
-#app .detail-scroll > article { border-radius: 8px; background: var(--color-muted); }
-
-/* Settings details and onboarding examples */
-#app .account-footer,
-#app .resume-preview-group + .resume-preview-group,
-#app .resume-entry,
-#app .project-heading,
-#app .collection-note,
-#app .guide-header { border: 0; }
-@media (max-width: 900px) {
-  #app .admin-grid > :is(.overview-column, .users-column, .audit-card),
-  #app .event-sandbox .selected-list,
-  #app .interview-panel { border: 0; }
+@keyframes application-arrival-flash {
+  0%, 38%, 75%, 100% { opacity: 0; }
+  16%, 56% { opacity: 1; }
 }
