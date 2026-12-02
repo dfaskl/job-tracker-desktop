@@ -1,6 +1,10 @@
 spring:
   application:
     name: job-tracker
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 8MB
 server:
   port: ${PORT:${APP_PORT:8080}}
   error:

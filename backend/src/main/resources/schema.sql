@@ -137,3 +137,34 @@ CREATE TABLE IF NOT EXISTS collected_mails (
   UNIQUE(account_id,message_uid)
 );
 CREATE INDEX IF NOT EXISTS collected_mails_pending_idx ON collected_mails(user_id,processed_at,received_at DESC);
+CREATE TABLE IF NOT EXISTS bead_images (
+  id TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  relative_path TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS bead_images_user_idx ON bead_images(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS bead_images_sha_idx ON bead_images(user_id, sha256);
+CREATE TABLE IF NOT EXISTS bead_patterns (
+  id TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  board_size INTEGER NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  palette_id TEXT NOT NULL,
+  total_beads INTEGER NOT NULL DEFAULT 0,
+  completed_beads INTEGER NOT NULL DEFAULT 0,
+  thumbnail_data_url TEXT NOT NULL DEFAULT '',
+  source_image_id TEXT REFERENCES bead_images(id) ON DELETE SET NULL,
+  payload JSONB NOT NULL,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS bead_patterns_user_idx ON bead_patterns(user_id, updated_at DESC);

@@ -61,7 +61,7 @@ h3 { font-size: 1rem; font-weight: 730; }
 .small-button { min-height: 32px; font-size: .79rem; color: var(--green); padding-inline: 6px; }
 .button:active:not(:disabled), .icon-button:active:not(:disabled), .text-button:active:not(:disabled) { filter: brightness(.92); }
 .bottom-nav { position: fixed; z-index: 5; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--line); padding: 3px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); }
-.nav-inner { max-width: 500px; margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.nav-inner { max-width: 580px; margin-inline: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .nav-inner a { min-height: 61px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; color: var(--muted); text-decoration: none; font-size: .81rem; font-weight: 650; border-radius: 9px; }
 .nav-icon { display: grid; place-items: center; width: 56px; height: 29px; border-radius: 20px; }
 .nav-icon [data-icon] { width: 20px; height: 20px; }
@@ -119,9 +119,13 @@ select { cursor: pointer; appearance: none; padding-right: 26px; background-imag
 .dimension-row > span, .hint { color: var(--muted); font-size: .75rem; }
 .full-width { width: 100%; }
 .workspace { overflow: hidden; }
-.workspace-heading { justify-content: space-between; }
+.workspace-heading { justify-content: space-between; height: auto; min-height: 53px; flex-wrap: wrap; padding-block: 6px; }
 .workspace-title { white-space: nowrap; }
-.project-name { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 56%; color: var(--muted); }
+.workspace-heading-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.workspace-cloud-actions { display: flex; align-items: center; gap: 6px; }
+.small-action { min-height: 34px; padding: 0 11px; font-size: .82rem; }
+.small-action [data-icon] { width: 15px; height: 15px; }
+.project-name { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--muted); }
 .project-name [data-icon] { width: 13px; height: 13px; }
 .project-name input { background: transparent; border-color: transparent; text-overflow: ellipsis; width: 10.2rem; min-height: 30px; padding: 4px; }
 .project-name input:hover, .project-name input:focus { border-color: var(--line); background: #fbfcf8; }
@@ -299,6 +303,37 @@ kbd { border: 1px solid var(--line); border-radius: 3px; background: #f2f5ee; pa
 @media (prefers-reduced-motion: no-preference) {
   button { transition: color .12s, background-color .12s, border-color .12s; }
 }
+.cloud { max-width: 1080px; margin-inline: auto; }
+.cloud-heading { height: auto; min-height: 53px; flex-wrap: wrap; gap: 10px; padding-block: 8px; }
+.cloud-title { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.cloud-tabs .tab-count { display: inline-flex; min-width: 18px; height: 18px; padding: 0 5px; align-items: center; justify-content: center; border-radius: 999px; background: var(--soft); color: var(--green-dark); font: 700 .72rem var(--mono); }
+.cloud-heading-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.cloud-body { padding: 16px; }
+.cloud-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.cloud-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: #fbfcf8; overflow: hidden; min-width: 0; }
+.cloud-card.is-current { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.cloud-card-preview { position: relative; aspect-ratio: 4 / 3; background: var(--stage); display: flex; align-items: center; justify-content: center; padding: 10px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.cloud-card-preview img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.cloud-badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--green); color: #fff; font-size: .72rem; font-weight: 650; }
+.cloud-source-pill { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 254, 250, .92); border: 1px solid var(--line); color: var(--green-dark); font-size: .7rem; font-weight: 650; }
+.cloud-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.cloud-card-title { font-size: .92rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-card-meta { color: var(--muted); font-size: .76rem; line-height: 1.4; }
+.cloud-card-actions { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--paper); }
+.cloud-card-actions .button { min-height: 32px; padding: 0 10px; font-size: .8rem; flex: 1; }
+.cloud-card-actions .text-button { min-height: 32px; font-size: .78rem; }
+.cloud-card-actions .danger-button { color: #9c3126; }
+.cloud-empty { padding: 36px 16px; text-align: center; color: var(--muted); display: grid; gap: 8px; justify-items: center; }
+.cloud-empty strong { color: var(--ink); font-size: .95rem; }
+.cloud-source-strip { border-top: 1px solid var(--line); padding: 12px 16px 16px; }
+.cloud-source-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cloud-source-strip-head h2 { font-size: .88rem; color: var(--muted); }
+.cloud-source-thumbs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.cloud-source-chip { flex: 0 0 auto; width: 92px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcf8; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.cloud-source-chip:hover { border-color: var(--green); background: var(--soft); }
+.cloud-source-chip img { width: 100%; height: 64px; object-fit: contain; border-radius: 6px; background: var(--stage); }
+.cloud-source-chip span { font-size: .73rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+
 @media (pointer: coarse) {
   .button, .material-exports .text-button, .workspace-projects .text-button, .workspace-projects summary { min-height: 44px; }
   .color-filter-option, #reset-color-filter { min-height: 44px; }

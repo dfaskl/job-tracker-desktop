@@ -32,7 +32,9 @@
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/>',
     swap: '<path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/>',
     close: '<path d="m5 5 14 14M19 5 5 19"/>',
-    document: '<path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12h6m-6 4h6"/>'
+    document: '<path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12h6m-6 4h6"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .8-7.92A5.5 5.5 0 0 0 7.1 8.8 3.6 3.6 0 0 0 7 18Z"/>',
+    save: '<path d="M5 3h11l3 3v15H5V3Z"/><path d="M8 3v5h8V3"/><path d="M8 21v-7h8v7"/>'
   };
   function decorate(scope = document) {
     for (const node of scope.querySelectorAll('[data-icon]')) {
@@ -64,6 +66,8 @@
   let resizeBasis = null, originalProject = null;
   let generationRun = 0, generating = false, currentCount, toastTimer, serializedSource = null, dialogFocus = null;
   let currentPage;
+  let activeCloudPatternId = null, activeCloudImageId = null, cloudTab = 'patterns', cloudBusy = false;
+  let cloudPatterns = [], cloudImages = [];
   const viewInputs = ['show-grid', 'show-codes', 'show-rulers'];
   const conversionInputs = ['palette', 'sampling', 'placement'];
   let conversion;
@@ -81,6 +85,7 @@
     if (focus) $(page.getAttribute('aria-labelledby')).focus({preventScroll: true});
     window.scrollTo(0, 0);
     if (page.id === 'workspace') scheduleDraw();
+    if (page.id === 'cloud') refreshCloudLibrary({silent: false});
   }
 
   function navigateTo(id) {
@@ -100,6 +105,8 @@
 
   function save() {
     const record = {project, serializedSource,
+      cloudPatternId: activeCloudPatternId,
+      cloudImageId: activeCloudImageId,
       options: Object.fromEntries(viewInputs.map(id => [id, $(id).checked])),
       conversion: {...conversion, size: Number($gridSize.value)},
       manualDirty: Boolean(project[manualEdits])};
@@ -203,6 +210,7 @@
       done: highlighted.size ? '仅标记筛选色 · 点击或拖动' : '单击或拖动标记，重复点击取消'};
     $('canvas-help').textContent = view === 'source' ? panHint : toolHints[tool];
     $canvas.dataset.cursor = gesture?.pan ? 'grabbing' : view === 'source' || tool === 'hand' ? '' : 'crosshair';
+    syncCloudButtons();
   }
 
   function syncProjectFields() {
@@ -329,8 +337,10 @@
     update(config);
   }
 
-  function startProject(next, nextSource = null, sourceData = null) {
+  function startProject(next, nextSource = null, sourceData = null, {cloudPatternId = null, cloudImageId = null} = {}) {
     sourceToken++;
+    activeCloudPatternId = cloudPatternId;
+    activeCloudImageId = cloudImageId;
     $('project-tools').open = false;
     history = C.history();
     resizeBasis = null;
@@ -742,6 +752,8 @@
       let dataUrl = image.toDataURL('image/png');
       if (dataUrl.length > 3_000_000) dataUrl = image.toDataURL('image/webp', .94);
       if (!allowReplaceDesign()) return;
+      activeCloudPatternId = null;
+      activeCloudImageId = null;
       const name = file.name || '粘贴图片';
       const next = {image, name, originalWidth, originalHeight, sample: false};
       setSource(next, {dataUrl, name, originalWidth, originalHeight});
@@ -1401,8 +1413,504 @@
     }
   }
 
+  function formatCloudTime(timestamp) {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return '';
+    const pad = value => String(value).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+      ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  }
+
+  function formatBytes(size) {
+    if (!Number.isFinite(size) || size <= 0) return '0 B';
+    if (size < 1024) return size + ' B';
+    if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+    return (size / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function paletteLabelOf(id) {
+    return basePalettes.find(entry => entry.id === id)?.label ?? id;
+  }
+
+  function syncCloudButtons() {
+    const saveBtn = $('cloud-save');
+    const saveLabel = $('cloud-save-label');
+    const saveAsBtn = $('cloud-save-as');
+    const saveCurrentBtn = $('cloud-save-current');
+    const uploadImgBtn = $('cloud-upload-image');
+    const saveSourceBtn = $('save-source-cloud');
+    const saveSourceLabel = $('save-source-cloud-label');
+    if (saveBtn) saveBtn.disabled = cloudBusy;
+    if (saveLabel) saveLabel.textContent = cloudBusy ? '保存中…' : activeCloudPatternId ? '更新云端' : '保存到云端';
+    if (saveAsBtn) {
+      saveAsBtn.hidden = !activeCloudPatternId;
+      saveAsBtn.disabled = cloudBusy;
+    }
+    if (saveCurrentBtn) {
+      saveCurrentBtn.disabled = cloudBusy;
+      saveCurrentBtn.lastElementChild.textContent = activeCloudPatternId ? '更新当前图纸' : '保存当前图纸';
+    }
+    if (uploadImgBtn) uploadImgBtn.disabled = cloudBusy;
+    const hasCustomSource = Boolean(source && !source.sample);
+    if (saveSourceBtn) saveSourceBtn.disabled = cloudBusy || !hasCustomSource;
+    if (saveSourceLabel) saveSourceLabel.textContent = activeCloudImageId && hasCustomSource ? '原图已存云端' : '保存原图到云端';
+  }
+
+  function setCloudTab(nextTab) {
+    cloudTab = nextTab === 'images' ? 'images' : 'patterns';
+    for (const button of all('[data-cloud-tab]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.cloudTab === cloudTab));
+    }
+    $('cloud-patterns-pane').hidden = cloudTab !== 'patterns';
+    $('cloud-images-pane').hidden = cloudTab !== 'images';
+    $('cloud-save-current').hidden = cloudTab !== 'patterns';
+    $('cloud-upload-image').hidden = cloudTab !== 'images';
+  }
+
+  async function cloudRequest(url, options = {}) {
+    const response = await fetch(url, {credentials: 'same-origin', ...options});
+    let data = null;
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+      if (response.status === 401) throw new Error('登录状态已失效，请重新登录求职进度本。');
+      throw new Error(data?.message || ('云端操作失败（HTTP ' + response.status + '）'));
+    }
+    return data;
+  }
+
+  function makePatternThumbnail(design) {
+    const maxSide = 192;
+    const scale = Math.max(2, Math.floor(maxSide / Math.max(design.width, design.height)));
+    const width = design.width * scale, height = design.height * scale;
+    const node = R.canvas(width, height);
+    const tctx = node.getContext('2d');
+    R.pattern(tctx, design, {left: 0, top: 0, width: design.width, height: design.height},
+      {mode: 'bead', x: 0, y: 0, size: scale, grid: false, rulers: false});
+    let dataUrl = node.toDataURL('image/webp', .86);
+    if (!dataUrl.startsWith('data:image/webp')) dataUrl = node.toDataURL('image/png');
+    return dataUrl;
+  }
+
+  async function canvasToUploadBlob(imageCanvas) {
+    let blob = await R.toBlob(imageCanvas, 'image/png');
+    if (blob.size > 3_500_000) blob = await R.toBlob(imageCanvas, 'image/webp', .92);
+    return blob;
+  }
+
+  async function uploadCanvasImageToCloud(imageCanvas, name, originalWidth, originalHeight) {
+    const blob = await canvasToUploadBlob(imageCanvas);
+    const ext = blob.type === 'image/webp' ? '.webp' : '.png';
+    const fileName = (name || '上传图片').replace(/\.[^.]+$/, '') + ext;
+    const form = new FormData();
+    form.append('file', blob, fileName);
+    form.append('name', name || fileName);
+    form.append('width', String(originalWidth || imageCanvas.width));
+    form.append('height', String(originalHeight || imageCanvas.height));
+    const data = await cloudRequest('/api/poc/bead/images', {method: 'POST', body: form});
+    return data.image;
+  }
+
+  async function refreshCloudLibrary({silent = false} = {}) {
+    try {
+      const [patternRes, imageRes] = await Promise.all([
+        cloudRequest('/api/poc/bead/patterns'),
+        cloudRequest('/api/poc/bead/images')
+      ]);
+      cloudPatterns = Array.isArray(patternRes?.patterns) ? patternRes.patterns : [];
+      cloudImages = Array.isArray(imageRes?.images) ? imageRes.images : [];
+      if (activeCloudPatternId && !cloudPatterns.some(item => item.id === activeCloudPatternId)) {
+        activeCloudPatternId = null;
+      }
+      if (activeCloudImageId && !cloudImages.some(item => item.id === activeCloudImageId)) {
+        activeCloudImageId = null;
+      }
+      renderCloudLibrary();
+      syncCloudButtons();
+    } catch (error) {
+      if (!silent) announce(error.message || '无法加载云端空间。');
+    }
+  }
+
+  function renderConversionCloudStrip() {
+    const wrap = $('conversion-cloud-images');
+    const list = $('conversion-cloud-list');
+    if (!cloudImages.length) {
+      wrap.hidden = true;
+      list.replaceChildren();
+      return;
+    }
+    wrap.hidden = false;
+    const fragment = document.createDocumentFragment();
+    for (const item of cloudImages.slice(0, 10)) {
+      const chip = element('button', null, 'cloud-source-chip');
+      chip.type = 'button';
+      chip.title = item.name + ' (' + item.width + ' × ' + item.height + ')';
+      const img = document.createElement('img');
+      img.src = item.url;
+      img.alt = item.name;
+      img.loading = 'lazy';
+      chip.append(img, element('span', item.name));
+      chip.addEventListener('click', () => handleFile(loadCloudImageForConversion(item)));
+      fragment.append(chip);
+    }
+    list.replaceChildren(fragment);
+  }
+
+  function renderCloudLibrary() {
+    $('cloud-pattern-count').textContent = String(cloudPatterns.length);
+    $('cloud-image-count').textContent = String(cloudImages.length);
+    renderConversionCloudStrip();
+
+    const patternsList = $('cloud-patterns-list');
+    if (!cloudPatterns.length) {
+      const empty = element('div', null, 'cloud-empty');
+      empty.append(
+        element('strong', '还没有保存到云端的图纸'),
+        element('p', '在「图纸」页点击「保存到云端」，即可在手机和电脑间同步图纸与制作进度。')
+      );
+      patternsList.replaceChildren(empty);
+    } else {
+      const fragment = document.createDocumentFragment();
+      for (const item of cloudPatterns) {
+        const card = element('article', null, 'cloud-card' + (item.id === activeCloudPatternId ? ' is-current' : ''));
+        const preview = element('div', null, 'cloud-card-preview');
+        if (item.thumbnailDataUrl) {
+          const img = document.createElement('img');
+          img.src = item.thumbnailDataUrl;
+          img.alt = item.name;
+          img.loading = 'lazy';
+          preview.append(img);
+        }
+        if (item.id === activeCloudPatternId) preview.append(element('span', '当前打开', 'cloud-badge'));
+        if (item.sourceImageId) preview.append(element('span', '含原图', 'cloud-source-pill'));
+
+        const body = element('div', null, 'cloud-card-body');
+        const title = element('div', item.name, 'cloud-card-title');
+        title.title = item.name;
+        const progress = item.totalBeads > 0 ? (' · 进度 ' + item.completedBeads + '/' + item.totalBeads) : '';
+        const meta1 = element('div', item.width + ' × ' + item.height + ' 格 · ' + paletteLabelOf(item.paletteId) + progress, 'cloud-card-meta');
+        const meta2 = element('div', '更新于 ' + formatCloudTime(item.updatedAt), 'cloud-card-meta');
+        body.append(title, meta1, meta2);
+
+        const actions = element('div', null, 'cloud-card-actions');
+        const openBtn = element('button', '打开图纸', 'button primary');
+        openBtn.type = 'button';
+        openBtn.addEventListener('click', () => handleFile(openCloudPattern(item.id)));
+        const renameBtn = element('button', '重命名', 'text-button');
+        renameBtn.type = 'button';
+        renameBtn.addEventListener('click', () => showRenameCloudPattern(item));
+        const deleteBtn = element('button', '删除', 'text-button danger-button');
+        deleteBtn.type = 'button';
+        deleteBtn.addEventListener('click', () => handleFile(deleteCloudPattern(item)));
+        actions.append(openBtn, renameBtn, deleteBtn);
+
+        card.append(preview, body, actions);
+        fragment.append(card);
+      }
+      patternsList.replaceChildren(fragment);
+    }
+
+    const imagesList = $('cloud-images-list');
+    if (!cloudImages.length) {
+      const empty = element('div', null, 'cloud-empty');
+      empty.append(
+        element('strong', '还没有保存到云端的原图'),
+        element('p', '点击右上角「上传原图」，或在「转换」页手动点击「保存原图到云端」。')
+      );
+      imagesList.replaceChildren(empty);
+    } else {
+      const fragment = document.createDocumentFragment();
+      for (const item of cloudImages) {
+        const card = element('article', null, 'cloud-card' + (item.id === activeCloudImageId ? ' is-current' : ''));
+        const preview = element('div', null, 'cloud-card-preview');
+        const img = document.createElement('img');
+        img.src = item.url;
+        img.alt = item.name;
+        img.loading = 'lazy';
+        preview.append(img);
+        if (item.id === activeCloudImageId) preview.append(element('span', '当前原图', 'cloud-badge'));
+
+        const body = element('div', null, 'cloud-card-body');
+        const title = element('div', item.name, 'cloud-card-title');
+        title.title = item.name;
+        const meta1 = element('div', item.width + ' × ' + item.height + ' px · ' + formatBytes(item.sizeBytes), 'cloud-card-meta');
+        const meta2 = element('div', '上传于 ' + formatCloudTime(item.createdAt), 'cloud-card-meta');
+        body.append(title, meta1, meta2);
+
+        const actions = element('div', null, 'cloud-card-actions');
+        const useBtn = element('button', '载入转换', 'button primary');
+        useBtn.type = 'button';
+        useBtn.addEventListener('click', () => handleFile(loadCloudImageForConversion(item)));
+        const deleteBtn = element('button', '删除', 'text-button danger-button');
+        deleteBtn.type = 'button';
+        deleteBtn.addEventListener('click', () => handleFile(deleteCloudImage(item)));
+        actions.append(useBtn, deleteBtn);
+
+        card.append(preview, body, actions);
+        fragment.append(card);
+      }
+      imagesList.replaceChildren(fragment);
+    }
+  }
+
+  async function saveCurrentSourceToCloud() {
+    if (!source || source.sample || cloudBusy) return;
+    cloudBusy = true;
+    syncCloudButtons();
+    try {
+      const uploaded = await uploadCanvasImageToCloud(source.image, source.name, source.originalWidth, source.originalHeight);
+      activeCloudImageId = uploaded.id;
+      save();
+      await refreshCloudLibrary({silent: true});
+      announce('原图已保存到云端。');
+    } finally {
+      cloudBusy = false;
+      syncCloudButtons();
+    }
+  }
+
+  async function uploadCloudImageFile(file) {
+    if (file.size > 32 * 1024 * 1024) throw new Error('图片太大，请选择 32 MB 以内的文件。');
+    if (!(file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name)) ||
+        file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) throw new Error('请选择受支持的位图图片。');
+    cloudBusy = true;
+    syncCloudButtons();
+    const url = URL.createObjectURL(file);
+    try {
+      const bitmap = await readSourceImage(url);
+      const originalWidth = bitmap.naturalWidth, originalHeight = bitmap.naturalHeight;
+      if (!originalWidth || !originalHeight) throw new Error('无法读取图片尺寸。');
+      const scale = Math.min(1, 1600 / Math.max(originalWidth, originalHeight));
+      const image = R.canvas(Math.max(1, Math.round(originalWidth * scale)), Math.max(1, Math.round(originalHeight * scale)));
+      const imageCtx = image.getContext('2d', {willReadFrequently: true});
+      imageCtx.imageSmoothingQuality = 'high';
+      imageCtx.drawImage(bitmap, 0, 0, image.width, image.height);
+      const uploaded = await uploadCanvasImageToCloud(image, file.name || '上传图片', originalWidth, originalHeight);
+      await refreshCloudLibrary({silent: true});
+      announce('已上传原图「' + uploaded.name + '」。');
+    } finally {
+      URL.revokeObjectURL(url);
+      cloudBusy = false;
+      syncCloudButtons();
+    }
+  }
+
+  async function savePatternToCloud({asNew = false} = {}) {
+    if (!project || cloudBusy) return;
+    cloudBusy = true;
+    syncCloudButtons();
+    try {
+      let sourceImageId = activeCloudImageId;
+      if (source && !source.sample && !sourceImageId) {
+        const uploaded = await uploadCanvasImageToCloud(source.image, source.name, source.originalWidth, source.originalHeight);
+        sourceImageId = uploaded.id;
+        activeCloudImageId = uploaded.id;
+      }
+      const counts = C.count(project);
+      const payload = {
+        project,
+        options: Object.fromEntries(viewInputs.map(id => [id, $(id).checked])),
+        conversion: {...conversion, size: Number($gridSize.value)},
+        manualDirty: Boolean(project[manualEdits])
+      };
+      if (originalProject) payload.originalProject = originalProject;
+      const body = {
+        name: project.name,
+        boardSize: project.board,
+        width: project.width,
+        height: project.height,
+        paletteId: project.palette.id,
+        totalBeads: counts.total,
+        completedBeads: counts.completed,
+        thumbnailDataUrl: makePatternThumbnail(project),
+        sourceImageId,
+        payload
+      };
+      const updating = Boolean(!asNew && activeCloudPatternId);
+      const data = updating
+        ? await cloudRequest('/api/poc/bead/patterns/' + encodeURIComponent(activeCloudPatternId), {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+          })
+        : await cloudRequest('/api/poc/bead/patterns', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+          });
+      activeCloudPatternId = data.pattern.id;
+      save();
+      await refreshCloudLibrary({silent: true});
+      announce(updating ? '已更新云端图纸「' + data.pattern.name + '」。' : '已保存到云端「' + data.pattern.name + '」。');
+    } finally {
+      cloudBusy = false;
+      syncCloudButtons();
+    }
+  }
+
+  async function restoreCloudSource(imageSummary) {
+    if (!imageSummary?.url) return;
+    const token = sourceToken;
+    try {
+      const bitmap = await readSourceImage(imageSummary.url);
+      if (token !== sourceToken) return;
+      const image = R.canvas(bitmap.naturalWidth, bitmap.naturalHeight);
+      image.getContext('2d', {willReadFrequently: true}).drawImage(bitmap, 0, 0);
+      let dataUrl = image.toDataURL('image/png');
+      if (dataUrl.length > 3_000_000) dataUrl = image.toDataURL('image/webp', .94);
+      setSource(
+        {image, name: imageSummary.name, originalWidth: imageSummary.width || bitmap.naturalWidth,
+          originalHeight: imageSummary.height || bitmap.naturalHeight, sample: false},
+        {dataUrl, name: imageSummary.name, originalWidth: imageSummary.width || bitmap.naturalWidth,
+          originalHeight: imageSummary.height || bitmap.naturalHeight}
+      );
+      activeCloudImageId = imageSummary.id;
+      syncCloudButtons();
+    } catch {
+      announce('图纸已打开，但云端原图加载失败。');
+    }
+  }
+
+  async function openCloudPattern(patternId) {
+    if (cloudBusy) return;
+    if (!allowReplaceDesign()) return;
+    cloudBusy = true;
+    syncCloudButtons();
+    try {
+      const detail = await cloudRequest('/api/poc/bead/patterns/' + encodeURIComponent(patternId));
+      const saved = detail.payload || {};
+      const imported = C.projectOf(saved.project);
+      const next = fitOnBoard(imported, fitsBoard(imported, imported.board) ? imported.board : 104);
+      originalProject = null;
+      if (saved.originalProject) {
+        try { originalProject = C.projectOf(saved.originalProject); } catch {}
+      }
+      restoreConversion(saved);
+      startProject(next, null, null, {
+        cloudPatternId: detail.pattern.id,
+        cloudImageId: detail.sourceImage?.id ?? null
+      });
+      for (const id of viewInputs) {
+        const value = saved.options?.[id];
+        if (typeof value === 'boolean') $(id).checked = value;
+      }
+      project[manualEdits] = Boolean(saved.manualDirty);
+      const previousSize = saved.conversion?.size ?? Math.max(next.width, next.height);
+      if (previousSize > 0) $gridSize.value = C.dimension(previousSize);
+      $('export-original').hidden = !originalProject;
+      setView('chart');
+      update({fields: true, resetView: true});
+      if (detail.sourceImage) await restoreCloudSource(detail.sourceImage);
+      renderCloudLibrary();
+      navigateTo('workspace');
+      announce('已打开云端图纸「' + next.name + '」。');
+    } finally {
+      cloudBusy = false;
+      syncCloudButtons();
+    }
+  }
+
+  async function loadCloudImageForConversion(item) {
+    if (cloudBusy) return;
+    cloudBusy = true;
+    syncCloudButtons();
+    const token = ++sourceToken;
+    try {
+      const bitmap = await readSourceImage(item.url);
+      if (token !== sourceToken) return;
+      const image = R.canvas(bitmap.naturalWidth, bitmap.naturalHeight);
+      image.getContext('2d', {willReadFrequently: true}).drawImage(bitmap, 0, 0);
+      let dataUrl = image.toDataURL('image/png');
+      if (dataUrl.length > 3_000_000) dataUrl = image.toDataURL('image/webp', .94);
+      activeCloudPatternId = null;
+      activeCloudImageId = item.id;
+      setSource(
+        {image, name: item.name, originalWidth: item.width || bitmap.naturalWidth,
+          originalHeight: item.height || bitmap.naturalHeight, sample: false},
+        {dataUrl, name: item.name, originalWidth: item.width || bitmap.naturalWidth,
+          originalHeight: item.height || bitmap.naturalHeight}
+      );
+      renderCloudLibrary();
+      navigateTo('conversion');
+      announce('已载入云端原图「' + item.name + '」，可选择色板后点「生成图纸」。');
+    } finally {
+      cloudBusy = false;
+      syncCloudButtons();
+    }
+  }
+
+  function showRenameCloudPattern(item) {
+    showDialog('重命名云端图纸', '<form id="cloud-rename-form">' +
+      '<div class="field"><label for="cloud-rename-input">图纸名称</label><input id="cloud-rename-input" type="text" maxlength="72" required></div>' +
+      '<div class="dialog-actions"><button type="button" class="button secondary" id="cloud-rename-cancel">取消</button>' +
+      '<button type="submit" class="button primary">保存名称</button></div></form>');
+    const input = $('cloud-rename-input');
+    input.value = item.name;
+    input.select();
+    $('cloud-rename-cancel').addEventListener('click', () => $dialog.close());
+    $('cloud-rename-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const nextName = input.value.trim();
+      if (!nextName) return;
+      handleFile((async () => {
+        const res = await cloudRequest('/api/poc/bead/patterns/' + encodeURIComponent(item.id) + '/rename', {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({name: nextName})
+        });
+        if (activeCloudPatternId === item.id && project) {
+          project = {...project, name: res.pattern.name};
+          $('project-name').value = res.pattern.name;
+          save();
+        }
+        $dialog.close();
+        await refreshCloudLibrary({silent: true});
+        announce('已重命名为「' + res.pattern.name + '」。');
+      })());
+    });
+  }
+
+  async function deleteCloudPattern(item) {
+    if (!window.confirm('确认删除云端图纸「' + item.name + '」吗？此操作无法撤销。')) return;
+    await cloudRequest('/api/poc/bead/patterns/' + encodeURIComponent(item.id), {method: 'DELETE'});
+    if (activeCloudPatternId === item.id) {
+      activeCloudPatternId = null;
+      save();
+    }
+    await refreshCloudLibrary({silent: true});
+    announce('已删除云端图纸「' + item.name + '」。');
+  }
+
+  async function deleteCloudImage(item) {
+    if (!window.confirm('确认删除云端原图「' + item.name + '」吗？已保存的图纸本身不会被删除。')) return;
+    await cloudRequest('/api/poc/bead/images/' + encodeURIComponent(item.id), {method: 'DELETE'});
+    if (activeCloudImageId === item.id) {
+      activeCloudImageId = null;
+      save();
+    }
+    await refreshCloudLibrary({silent: true});
+    announce('已删除云端原图「' + item.name + '」。');
+  }
+
+  bindFile('cloud-image-file', uploadCloudImageFile);
+  $('save-source-cloud').addEventListener('click', () => handleFile(saveCurrentSourceToCloud()));
+  $('cloud-save').addEventListener('click', () => handleFile(savePatternToCloud({asNew: false})));
+  $('cloud-save-as').addEventListener('click', () => handleFile(savePatternToCloud({asNew: true})));
+  $('cloud-save-current').addEventListener('click', () => handleFile(savePatternToCloud({asNew: false})));
+  $('cloud-upload-image').addEventListener('click', () => $('cloud-image-file').click());
+  $('open-cloud-images-link').addEventListener('click', event => {
+    event.preventDefault();
+    setCloudTab('images');
+    navigateTo('cloud');
+  });
+  for (const button of all('[data-cloud-tab]')) {
+    button.addEventListener('click', () => setCloudTab(button.dataset.cloudTab));
+  }
+
   function init() {
     decorate();
+    setCloudTab('patterns');
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem(settingsKey));
@@ -1411,6 +1919,8 @@
       saved = null;
       project = null;
     }
+    activeCloudPatternId = saved?.cloudPatternId ?? null;
+    activeCloudImageId = saved?.cloudImageId ?? null;
     restoreConversion(saved);
     if (project) {
       if (saved.originalProject) {
@@ -1440,6 +1950,8 @@
     }
     $('export-original').hidden = !originalProject;
     showPage({focus: false});
+    syncCloudButtons();
+    refreshCloudLibrary({silent: true});
     new ResizeObserver(scheduleDraw).observe($stage);
   }
 

@@ -49,14 +49,32 @@
             <button type="button" id="generate-chart" class="button primary" disabled>
               <span data-icon="spark"></span><span id="generate-label">生成图纸</span>
             </button>
+            <button type="button" id="save-source-cloud" class="button secondary" disabled>
+              <span data-icon="cloud"></span><span id="save-source-cloud-label">保存原图到云端</span>
+            </button>
           </div>
+        </div>
+        <div id="conversion-cloud-images" class="cloud-source-strip" hidden>
+          <div class="cloud-source-strip-head">
+            <h2>云端已存原图</h2>
+            <a href="#cloud" id="open-cloud-images-link" class="text-button">管理全部</a>
+          </div>
+          <div id="conversion-cloud-list" class="cloud-source-thumbs"></div>
         </div>
       </section>
 
       <section class="panel workspace" id="workspace" data-page aria-labelledby="workspace-heading" hidden>
         <div class="panel-heading workspace-heading">
           <div class="workspace-title"><span data-icon="grid"></span><h1 id="workspace-heading" tabindex="-1">图纸画布</h1></div>
-          <label class="project-name" title="点击重命名"><span data-icon="pencil"></span><input id="project-name" type="text" aria-label="项目名称" maxlength="72"></label>
+          <div class="workspace-heading-right">
+            <label class="project-name" title="点击重命名"><span data-icon="pencil"></span><input id="project-name" type="text" aria-label="项目名称" maxlength="72"></label>
+            <div class="workspace-cloud-actions">
+              <button type="button" id="cloud-save" class="button primary small-action">
+                <span data-icon="save"></span><span id="cloud-save-label">保存到云端</span>
+              </button>
+              <button type="button" id="cloud-save-as" class="button secondary small-action" hidden>另存为</button>
+            </div>
+          </div>
         </div>
         <div class="workspace-bar">
           <div class="segmented" aria-label="预览模式">
@@ -159,6 +177,28 @@
           </section>
         </div>
       </section>
+
+      <section class="panel cloud" id="cloud" data-page aria-labelledby="cloud-heading" hidden>
+        <div class="panel-heading cloud-heading">
+          <div class="cloud-title"><span data-icon="cloud"></span><h1 id="cloud-heading" tabindex="-1">云端空间</h1></div>
+          <div class="segmented cloud-tabs" aria-label="云端内容切换">
+            <button type="button" data-cloud-tab="patterns" aria-pressed="true">我的图纸 <span class="tab-count" id="cloud-pattern-count">0</span></button>
+            <button type="button" data-cloud-tab="images" aria-pressed="false">我的原图 <span class="tab-count" id="cloud-image-count">0</span></button>
+          </div>
+          <div class="cloud-heading-actions">
+            <button type="button" id="cloud-save-current" class="button primary small-action"><span data-icon="save"></span><span>保存当前图纸</span></button>
+            <button type="button" id="cloud-upload-image" class="button primary small-action" hidden><span data-icon="upload"></span><span>上传原图</span></button>
+          </div>
+        </div>
+        <div class="cloud-body">
+          <div id="cloud-patterns-pane">
+            <div id="cloud-patterns-list" class="cloud-grid"></div>
+          </div>
+          <div id="cloud-images-pane" hidden>
+            <div id="cloud-images-list" class="cloud-grid"></div>
+          </div>
+        </div>
+      </section>
   </main>
 
   <nav class="bottom-nav" aria-label="主导航">
@@ -166,10 +206,12 @@
       <a href="#conversion" aria-current="page"><span class="nav-icon" aria-hidden="true"><span data-icon="sliders"></span></span>转换</a>
       <a href="#workspace"><span class="nav-icon" aria-hidden="true"><span data-icon="grid"></span></span>图纸</a>
       <a href="#project"><span class="nav-icon" aria-hidden="true"><span data-icon="layers"></span></span>材料</a>
+      <a href="#cloud"><span class="nav-icon" aria-hidden="true"><span data-icon="cloud"></span></span>云端</a>
     </div>
   </nav>
 
   <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif" hidden>
+  <input id="cloud-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif" hidden>
   <input id="project-file" type="file" accept=".json,application/json" hidden>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" id="close-dialog" type="button" aria-label="关闭"><span data-icon="close"></span></button></div><div id="dialog-body"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
