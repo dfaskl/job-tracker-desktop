@@ -905,7 +905,7 @@ onActivated(() => {
                 </label>
                 <label>
                   <span>工作制</span>
-                  <input v-model.trim="draft.workSchedule" list="work-schedule-list" maxlength="60" placeholder="如：965 / 10-9-5" />
+                  <input v-model.trim="draft.workSchedule" list="work-schedule-list" maxlength="60" placeholder="965" />
                   <datalist id="work-schedule-list">
                     <option v-for="item in scheduleSuggestions" :key="item" :value="item" />
                   </datalist>

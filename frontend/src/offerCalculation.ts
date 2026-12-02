@@ -89,7 +89,7 @@ export function createEmptyOffer(seed?: Partial<OfferRecord>): OfferRecord {
     subsidyMonthly: seed?.subsidyMonthly ?? 0,
     insuranceRate: seed?.insuranceRate ?? 22,
     probationRate: seed?.probationRate ?? 100,
-    workSchedule: seed?.workSchedule || '965',
+    workSchedule: seed?.workSchedule || '',
     deadline: seed?.deadline || '',
     decisionStatus: seed?.decisionStatus || 'considering',
     scores: {
