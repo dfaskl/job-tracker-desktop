@@ -155,6 +155,9 @@ const cells = computed<CalendarCell[]>(() => {
 })
 
 watch(cells, () => nextTick(recalculateCalendarCapacity), { flush: 'post' })
+watch(mobileAgenda, isAgenda => {
+  if (!isAgenda) nextTick(recalculateCalendarCapacity)
+}, { flush: 'post' })
 
 function pad(value: number) { return String(value).padStart(2, '0') }
 function dateKey(date: Date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` }
@@ -768,14 +771,18 @@ async function remove(item: EventItem) {
 
 .day-events {
   display: grid;
-  grid-auto-rows: 19px;
-  gap: 3px;
+  flex: 0 1 auto;
+  min-height: 0;
+  align-content: start;
+  --calendar-event-row-height: 18px;
+  grid-auto-rows: var(--calendar-event-row-height);
+  gap: 2px;
   min-width: 0;
 }
 
 .event-chip {
   display: block;
-  height: 19px;
+  height: 18px;
   padding: 0 6px;
   overflow: hidden;
   border-radius: 4px;
@@ -783,7 +790,7 @@ async function remove(item: EventItem) {
   background: color-mix(in srgb, var(--event-color) 14%, var(--color-card));
   font-size: 11px;
   font-weight: 550;
-  line-height: 19px;
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -813,11 +820,13 @@ async function remove(item: EventItem) {
 }
 
 .event-overflow {
+  flex: none;
   margin-top: 2px;
   color: var(--color-muted-foreground);
   font-size: 11px;
   font-style: normal;
   font-weight: 600;
+  line-height: 14px;
 }
 
 /* Right agenda pane */

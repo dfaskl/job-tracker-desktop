@@ -1,34 +1,59 @@
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type CalendarLaneEntry = { lane: number }
+type CellCapacity = { max: number; withOverflow: number }
 
-const fallbackCapacity = 3
+const fallbackCapacity: CellCapacity = { max: 3, withOverflow: 2 }
 
 export function useCalendarEventCapacity() {
   const calendarGrid = ref<HTMLElement | null>(null)
-  const capacityByDate = ref<Record<string, number>>({})
+  const capacityByDate = ref<Record<string, CellCapacity>>({})
   let resizeObserver: ResizeObserver | null = null
   let resizeFrame = 0
 
   function measureCapacities() {
     resizeFrame = 0
     const grid = calendarGrid.value
-    if (!grid) return
+    if (!grid || grid.clientHeight <= 0) return
 
-    const capacities: Record<string, number> = {}
+    const capacities: Record<string, CellCapacity> = {}
+    let measuredAny = false
+
     grid.querySelectorAll<HTMLElement>('[data-calendar-date]').forEach(cell => {
       const date = cell.dataset.calendarDate
       const eventArea = cell.querySelector<HTMLElement>('.day-events')
-      if (!date || !eventArea) return
+      if (!date || !eventArea || cell.clientHeight <= 0) return
 
-      const styles = window.getComputedStyle(eventArea)
-      const rowHeight = Number.parseFloat(styles.getPropertyValue('--calendar-event-row-height'))
-        || Number.parseFloat(styles.gridAutoRows)
-        || 1
-      const rowGap = Number.parseFloat(styles.rowGap) || 0
-      capacities[date] = Math.max(0, Math.floor((eventArea.clientHeight + rowGap) / (rowHeight + rowGap)))
+      const cellStyles = window.getComputedStyle(cell)
+      const areaStyles = window.getComputedStyle(eventArea)
+      const rowHeight = Number.parseFloat(areaStyles.getPropertyValue('--calendar-event-row-height'))
+        || Number.parseFloat(areaStyles.gridAutoRows)
+        || 19
+      const rowGap = Number.parseFloat(areaStyles.rowGap) || 3
+
+      // Measure directly from the cell's stable available height so toggling `.event-overflow`
+      // or starting with 0 rendered chips never causes a zero-height feedback loop.
+      const paddingY = (Number.parseFloat(cellStyles.paddingTop) || 0) + (Number.parseFloat(cellStyles.paddingBottom) || 0)
+      const dayHeader = cell.querySelector<HTMLElement>('.day-number')
+      let headerSpace = 0
+      if (dayHeader) {
+        const headerStyles = window.getComputedStyle(dayHeader)
+        headerSpace = dayHeader.offsetHeight
+          + (Number.parseFloat(headerStyles.marginTop) || 0)
+          + (Number.parseFloat(headerStyles.marginBottom) || 0)
+      }
+      const availableHeight = Math.max(0, cell.clientHeight - paddingY - headerSpace)
+      const overflowReserve = 16
+
+      const max = Math.max(0, Math.floor((availableHeight + rowGap) / (rowHeight + rowGap)))
+      const withOverflow = Math.max(0, Math.floor((Math.max(0, availableHeight - overflowReserve) + rowGap) / (rowHeight + rowGap)))
+      capacities[date] = { max, withOverflow }
+      measuredAny = true
     })
-    capacityByDate.value = capacities
+
+    if (measuredAny) {
+      capacityByDate.value = capacities
+    }
   }
 
   function recalculateCalendarCapacity() {
@@ -37,8 +62,9 @@ export function useCalendarEventCapacity() {
   }
 
   function capacityFor(date: string, entryCount: number) {
-    const availableRows = capacityByDate.value[date] ?? fallbackCapacity
-    return entryCount > availableRows ? Math.max(0, availableRows - 1) : availableRows
+    const cap = capacityByDate.value[date] ?? fallbackCapacity
+    if (entryCount <= cap.max) return cap.max
+    return Math.min(cap.max, cap.withOverflow)
   }
 
   function visibleCalendarEntries<T extends CalendarLaneEntry>(date: string, entries: T[]) {
@@ -60,6 +86,10 @@ export function useCalendarEventCapacity() {
     if (typeof ResizeObserver !== 'undefined') resizeObserver = new ResizeObserver(recalculateCalendarCapacity)
     if (calendarGrid.value) resizeObserver?.observe(calendarGrid.value)
     window.addEventListener('resize', recalculateCalendarCapacity, { passive: true })
+    nextTick(recalculateCalendarCapacity)
+  })
+
+  onActivated(() => {
     nextTick(recalculateCalendarCapacity)
   })
 
