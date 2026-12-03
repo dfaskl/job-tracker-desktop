@@ -452,8 +452,8 @@ async function removeEvent(item:JobEvent){
           <small v-if="String(row.item.city||'').trim()">{{row.item.city}}</small>
           <small v-if="String(row.item.channel||'').trim()">{{row.item.channel}}</small>
         </div>
-        <span v-if="String(row.item.notes||'').trim()" class="application-note" :title="text(row.item.notes)">{{text(row.item.notes)}}</span>
         <em v-if="row.health" :class="`health-${row.health?.tone}`">{{row.health?.label}} · {{row.health?.days}}天</em>
+        <span v-if="String(row.item.notes||'').trim()" class="application-note" :title="text(row.item.notes)">{{text(row.item.notes)}}</span>
       </div>
       <div class="flow" aria-label="投递流程" @click.stop="selected=row.item">
         <span v-for="(node,index) in row.nodes" :key="`${node.label}-${index}`" class="flow-node" :class="[node.kind,`flow-${node.style}`]">
