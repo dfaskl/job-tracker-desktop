@@ -108,4 +108,47 @@ class OfferWorkbenchServiceTest {
             .isInstanceOf(OfferValidationException.class)
             .hasMessageContaining("YYYY-MM-DD");
     }
+
+    @Test
+    void removesOffersWhenLinkedApplicationIsAbandoned() throws Exception {
+        Path directory = Path.of("target", "offer-workbench-tests").toAbsolutePath();
+        Files.createDirectories(directory);
+        String jdbc = "jdbc:sqlite:" + directory.resolve(UUID.randomUUID() + ".db");
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("APP_DATABASE_URL", jdbc)
+            .withProperty("ALLOW_REGISTRATION", "true");
+        new DatabaseSchemaInitializer(environment).run(null);
+        ObjectMapper mapper = new ObjectMapper();
+        ApplicationService applications = new ApplicationService(environment, mapper, new ApplicationDocumentMutator(mapper));
+        String email = "abandon-offer@example.com";
+        new AccountService(environment, applications, new LegacyPasswordVerifier())
+            .register(email, "correct-horse-battery", "");
+        OfferWorkbenchService service = new OfferWorkbenchService(environment, applications, mapper);
+
+        var createdApp = applications.create(email, new ApplicationDocumentMutator.ApplicationInput(
+            "华勤集团", "应用软件开发工程师", "东莞", "官网", "2026-11-16", "Offer", "已通过", ""
+        ), null).application();
+
+        JsonNode payload = mapper.readTree("""
+            {
+              "offers": [
+                {"id": "offer-huaqin", "applicationId": "%s", "company": "华勤集团", "position": "应用软件开发工程师", "baseMonthly": 20000, "months": 14},
+                {"id": "offer-keep", "applicationId": "", "company": "星河科技", "position": "后端开发", "baseMonthly": 26000, "months": 15}
+              ],
+              "selectedIds": ["offer-huaqin", "offer-keep"]
+            }
+            """.formatted(createdApp.id()));
+        service.save(email, payload);
+        assertThat(service.state(email).path("offers").size()).isEqualTo(2);
+
+        applications.update(email, createdApp.id(), new ApplicationDocumentMutator.ApplicationInput(
+            "华勤集团", "应用软件开发工程师", "东莞", "官网", "2026-11-16", "已结束", "已放弃", ""
+        ), createdApp.updatedAt());
+
+        JsonNode afterAbandon = service.state(email);
+        assertThat(afterAbandon.path("offers").size()).isEqualTo(1);
+        assertThat(afterAbandon.path("offers").get(0).path("id").asText()).isEqualTo("offer-keep");
+        assertThat(afterAbandon.path("selectedIds").size()).isEqualTo(1);
+        assertThat(afterAbandon.path("selectedIds").get(0).asText()).isEqualTo("offer-keep");
+    }
 }

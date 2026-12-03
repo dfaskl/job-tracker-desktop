@@ -5,7 +5,9 @@ import {
   createEmptyOffer,
   deadlineCountdown,
   evaluateOffers,
+  findUnlinkedOfferApplications,
   formatWan,
+  isActiveOfferApplication,
   DEFAULT_OFFER_WEIGHTS,
 } from './offerCalculation'
 
@@ -78,5 +80,27 @@ describe('offerCalculation', () => {
     expect(markdown).toContain('| 对比维度 | 星河科技 · 前端 | 蓝海数据 · 研发 |')
     expect(markdown).toContain('首年总包')
     expect(markdown).toContain('综合加权分')
+  })
+
+  it('detects new active offer applications while excluding abandoned or already recorded offers', () => {
+    const applications = [
+      { id: 'app-new', company: '星河科技', position: '后端开发', stage: 'Offer', status: '等待结果' },
+      { id: 'app-pass', company: '极光互动', position: '前端开发', stage: '面试', status: '已通过' },
+      { id: 'app-abandoned', company: '华勤集团', position: '应用软件开发', stage: 'Offer', status: '已放弃' },
+      { id: 'app-rejected', company: '蓝海数据', position: '算法', stage: 'Offer', status: '未通过' },
+      { id: 'app-linked', company: '云帆科技', position: '全栈', stage: 'Offer', status: '已通过' },
+      { id: 'app-manual', company: '晨曦软件', position: 'Java', stage: 'Offer', status: '已通过' },
+    ]
+    const offers = [
+      createEmptyOffer({ id: 'o1', applicationId: 'app-linked', company: '云帆科技', position: '全栈' }),
+      createEmptyOffer({ id: 'o2', applicationId: '', company: '晨曦软件', position: 'Java' }),
+    ]
+
+    expect(isActiveOfferApplication(applications[0])).toBe(true)
+    expect(isActiveOfferApplication(applications[2])).toBe(false)
+    expect(isActiveOfferApplication(applications[3])).toBe(false)
+
+    const pending = findUnlinkedOfferApplications(applications, offers)
+    expect(pending.map(item => item.id)).toEqual(['app-new', 'app-pass'])
   })
 })

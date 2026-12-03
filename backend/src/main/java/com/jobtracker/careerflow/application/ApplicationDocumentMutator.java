@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -80,6 +82,7 @@ public class ApplicationDocumentMutator {
         }
         String now = now();
         updated.put("updatedAt", now);
+        document.applications().set(index, updated);
         if ("已放弃".equals(clean.status())) {
             for (JsonNode value : document.events()) {
                 if (!(value instanceof ObjectNode event) || !id.equals(text(event, "applicationId"))) continue;
@@ -90,8 +93,8 @@ public class ApplicationDocumentMutator {
                 if (!text(event, "endsAt").isEmpty() || !text(event, "end").isEmpty()) event.put("completedAt", now);
                 event.put("updatedAt", now);
             }
+            removeLinkedOffers(document.root(), id, clean.company());
         }
-        document.applications().set(index, updated);
         ApplicationStagePolicy.normalize(document.root());
         if (!oldStage.equals(text(updated, "stage")) || !oldStatus.equals(text(updated, "status"))) {
             ArrayNode timeline = updated.path("timeline") instanceof ArrayNode array ? array : objectMapper.createArrayNode();
@@ -107,13 +110,55 @@ public class ApplicationDocumentMutator {
         if (index < 0) throw new NotFoundException("投递记录不存在");
         ObjectNode removed = requireObject(document.applications().get(index));
         assertVersion(removed, expectedUpdatedAt);
+        String removedCompany = text(removed, "company");
         document.applications().remove(index);
         for (int eventIndex = document.events().size() - 1; eventIndex >= 0; eventIndex--) {
             if (id.equals(text(document.events().get(eventIndex), "applicationId"))) {
                 document.events().remove(eventIndex);
             }
         }
+        removeLinkedOffers(document.root(), id, removedCompany);
         return mutation(document.root(), removed, document.applications().size());
+    }
+
+    private void removeLinkedOffers(ObjectNode root, String applicationId, String applicationCompany) {
+        if (!(root.path("settings").path("offerWorkbench") instanceof ObjectNode workbench)) return;
+        if (!(workbench.path("offers") instanceof ArrayNode offers)) return;
+        String targetCompany = applicationCompany == null ? "" : applicationCompany.trim().toLowerCase(Locale.ROOT);
+        boolean hasOtherActiveSameCompany = false;
+        if (!targetCompany.isEmpty() && root.path("applications") instanceof ArrayNode apps) {
+            for (JsonNode app : apps) {
+                if (applicationId.equals(text(app, "id"))) continue;
+                if (!"已放弃".equals(text(app, "status"))
+                    && targetCompany.equals(text(app, "company").trim().toLowerCase(Locale.ROOT))) {
+                    hasOtherActiveSameCompany = true;
+                    break;
+                }
+            }
+        }
+        Set<String> removedOfferIds = new HashSet<>();
+        for (int index = offers.size() - 1; index >= 0; index--) {
+            JsonNode offer = offers.get(index);
+            String linkedAppId = text(offer, "applicationId").trim();
+            String offerCompany = text(offer, "company").trim().toLowerCase(Locale.ROOT);
+            boolean matchedById = applicationId.equals(linkedAppId);
+            boolean matchedUnlinkedCompany = linkedAppId.isEmpty()
+                && !targetCompany.isEmpty()
+                && !hasOtherActiveSameCompany
+                && targetCompany.equals(offerCompany);
+            if (matchedById || matchedUnlinkedCompany) {
+                String offerId = text(offer, "id");
+                if (!offerId.isEmpty()) removedOfferIds.add(offerId);
+                offers.remove(index);
+            }
+        }
+        if (!removedOfferIds.isEmpty() && workbench.path("selectedIds") instanceof ArrayNode selectedIds) {
+            for (int index = selectedIds.size() - 1; index >= 0; index--) {
+                if (removedOfferIds.contains(selectedIds.get(index).asText(""))) {
+                    selectedIds.remove(index);
+                }
+            }
+        }
     }
 
     private BusinessDocument document(String json) throws Exception {

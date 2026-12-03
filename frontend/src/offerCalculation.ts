@@ -65,6 +65,48 @@ export type DeadlineStatus = {
   expired: boolean
 }
 
+export type OfferCandidateApplication = {
+  id: string
+  company?: string
+  position?: string
+  city?: string
+  stage?: string
+  status?: string
+}
+
+export function isActiveOfferApplication(app: Pick<OfferCandidateApplication, 'stage' | 'status'> | null | undefined): boolean {
+  if (!app) return false
+  if (app.status === '已放弃' || app.status === '未通过' || app.status === '已拒绝') return false
+  return app.stage === 'Offer' || app.status === '已通过'
+}
+
+export function findUnlinkedOfferApplications<T extends OfferCandidateApplication>(
+  applications: T[],
+  offers: Pick<OfferRecord, 'applicationId' | 'company' | 'position'>[],
+): T[] {
+  const linkedAppIds = new Set(offers.map(item => String(item.applicationId || '').trim()).filter(Boolean))
+  const unlinkedSignatures = new Set<string>()
+  const unlinkedCompaniesOnly = new Set<string>()
+  for (const offer of offers) {
+    if (String(offer.applicationId || '').trim()) continue
+    const company = String(offer.company || '').trim().toLowerCase()
+    const position = String(offer.position || '').trim().toLowerCase()
+    if (!company) continue
+    if (position) unlinkedSignatures.add(`${company}::${position}`)
+    else unlinkedCompaniesOnly.add(company)
+  }
+
+  return applications.filter(app => {
+    if (!isActiveOfferApplication(app)) return false
+    if (linkedAppIds.has(app.id)) return false
+    const company = String(app.company || '').trim().toLowerCase()
+    const position = String(app.position || '').trim().toLowerCase()
+    if (company && unlinkedCompaniesOnly.has(company)) return false
+    if (company && position && unlinkedSignatures.has(`${company}::${position}`)) return false
+    return true
+  })
+}
+
 export const DEFAULT_OFFER_WEIGHTS: OfferWeights = {
   compensation: 30,
   growth: 25,

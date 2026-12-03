@@ -38,7 +38,7 @@ public class OfferWorkbenchService {
     public ObjectNode state(String email) throws Exception {
         try (Connection connection = open()) {
             Document document = read(connection, email, false);
-            return normalizeState(workbench(document.root()));
+            return pruneInactiveLinkedOffers(document.root(), normalizeState(workbench(document.root())));
         }
     }
 
@@ -51,6 +51,7 @@ public class OfferWorkbenchService {
             connection.setAutoCommit(false);
             try {
                 Document document = read(connection, email, true);
+                cleaned = pruneInactiveLinkedOffers(document.root(), cleaned);
                 ObjectNode settings = document.root().path("settings") instanceof ObjectNode value
                     ? value
                     : document.root().putObject("settings");
@@ -63,6 +64,51 @@ public class OfferWorkbenchService {
             }
         }
         return cleaned;
+    }
+
+    private ObjectNode pruneInactiveLinkedOffers(ObjectNode root, ObjectNode state) {
+        if (!(state.path("offers") instanceof ArrayNode offers) || offers.isEmpty()) {
+            return state;
+        }
+        Set<String> abandonedApplicationIds = new HashSet<>();
+        Set<String> abandonedCompanies = new HashSet<>();
+        Set<String> activeCompanies = new HashSet<>();
+        JsonNode apps = root.path("applications");
+        if (apps.isArray()) {
+            for (JsonNode app : apps) {
+                String appId = app.path("id").asText("").trim();
+                String status = app.path("status").asText("").trim();
+                String company = app.path("company").asText("").trim().toLowerCase(Locale.ROOT);
+                if ("已放弃".equals(status)) {
+                    if (!appId.isEmpty()) abandonedApplicationIds.add(appId);
+                    if (!company.isEmpty()) abandonedCompanies.add(company);
+                } else if (!company.isEmpty()) {
+                    activeCompanies.add(company);
+                }
+            }
+        }
+        abandonedCompanies.removeAll(activeCompanies);
+        Set<String> keptOfferIds = new HashSet<>();
+        for (int index = offers.size() - 1; index >= 0; index--) {
+            JsonNode offer = offers.get(index);
+            String appId = offer.path("applicationId").asText("").trim();
+            String company = offer.path("company").asText("").trim().toLowerCase(Locale.ROOT);
+            boolean abandonedById = !appId.isEmpty() && abandonedApplicationIds.contains(appId);
+            boolean abandonedUnlinked = appId.isEmpty() && !company.isEmpty() && abandonedCompanies.contains(company);
+            if (abandonedById || abandonedUnlinked) {
+                offers.remove(index);
+            } else {
+                keptOfferIds.add(offer.path("id").asText(""));
+            }
+        }
+        if (state.path("selectedIds") instanceof ArrayNode selectedIds) {
+            for (int index = selectedIds.size() - 1; index >= 0; index--) {
+                if (!keptOfferIds.contains(selectedIds.get(index).asText(""))) {
+                    selectedIds.remove(index);
+                }
+            }
+        }
+        return state;
     }
 
     private ObjectNode normalizeState(JsonNode raw) {

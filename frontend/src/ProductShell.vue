@@ -4,6 +4,7 @@ import ProductHome from './ProductHome.vue'
 import { pageFromRoute, readHashRoute } from './routes'
 import { profileToggleDestination } from './profileNavigation'
 import { createConsecutiveClickTrigger } from './secretTrigger'
+import { findUnlinkedOfferApplications, type OfferRecord } from './offerCalculation'
 import { useJobTrackerStore } from './jobTrackerStore'
 import { api } from './api'
 
@@ -78,6 +79,12 @@ const theme = ref<'light' | 'dark'>(document.documentElement.dataset.theme === '
 const sidebarDisplayName = computed(() => store.user.value?.displayName || store.user.value?.email.split('@')[0] || '个人主页')
 const mobileViewport = ref(window.matchMedia('(max-width: 820px)').matches)
 const mailBadgeLabel = computed(() => store.pendingMailCount.value > 99 ? '99+' : String(store.pendingMailCount.value))
+const pendingOfferCount = computed(() => {
+  const workbench = store.data.value.settings?.offerWorkbench as { offers?: OfferRecord[] } | undefined
+  const recordedOffers = Array.isArray(workbench?.offers) ? workbench.offers : []
+  return findUnlinkedOfferApplications(store.applications.value, recordedOffers).length
+})
+const offerBadgeLabel = computed(() => pendingOfferCount.value > 99 ? '99+' : String(pendingOfferCount.value))
 
 function syncViewport() { mobileViewport.value = window.matchMedia('(max-width: 820px)').matches }
 function syncNavIndicator() {
@@ -386,19 +393,22 @@ onBeforeUnmount(() => {
           :class="{
             active: activePage === item.id,
             'guide-nav-item': item.id === 'guide',
-            'has-badge': item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0
+            'has-badge': (item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0) || (item.id === 'offers' && pendingOfferCount > 0)
           }"
           :aria-label="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0
             ? `${item.label}，${store.pendingMailCount.value} 封待处理邮件`
-            : item.id === 'interview-summary' && summaryBadgeVisible
-              ? `${item.label}，有更新`
-              : item.label"
+            : item.id === 'offers' && pendingOfferCount > 0
+              ? `${item.label}，有 ${pendingOfferCount} 个新 Offer 待录入`
+              : item.id === 'interview-summary' && summaryBadgeVisible
+                ? `${item.label}，有更新`
+                : item.label"
           :aria-current="activePage === item.id ? 'page' : undefined"
           @click="handleNavigation(item.id)"
         >
           <span class="nav-icon" aria-hidden="true"><AppIcon :name="item.icon" :size="18" /></span>
           <span class="nav-copy"><strong>{{ item.label }}</strong></span>
           <b v-if="item.id === 'mail' && mailBadgeVisible && store.pendingMailCount.value > 0" class="nav-badge" aria-hidden="true">{{ mailBadgeLabel }}</b>
+          <b v-if="item.id === 'offers' && pendingOfferCount > 0" class="nav-badge" aria-hidden="true">{{ offerBadgeLabel }}</b>
           <span v-if="item.id === 'interview-summary' && summaryBadgeVisible" class="nav-status-dot" aria-hidden="true"></span>
         </button>
       </nav>

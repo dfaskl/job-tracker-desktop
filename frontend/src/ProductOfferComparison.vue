@@ -14,8 +14,10 @@ import {
   deadlineCountdown,
   DEFAULT_OFFER_WEIGHTS,
   evaluateOffers,
+  findUnlinkedOfferApplications,
   formatRmb,
   formatWan,
+  isActiveOfferApplication,
   normalizeWeights,
   type OfferDecisionStatus,
   type OfferRecord,
@@ -104,21 +106,18 @@ const weightPresets: { label: string; weights: OfferWeights }[] = [
 
 const normalizedWeights = computed(() => normalizeWeights(weights))
 
-const offerApplications = computed(() =>
-  store.applications.value.filter(app => app.stage === 'Offer' || app.status === '已通过')
+const unlinkedOfferApplications = computed(() =>
+  findUnlinkedOfferApplications(store.applications.value, offers.value)
 )
-
-const unlinkedOfferApplications = computed(() => {
-  const linkedAppIds = new Set(offers.value.map(item => item.applicationId).filter(Boolean))
-  return offerApplications.value.filter(app => !linkedAppIds.has(app.id))
-})
 
 const applicationSelectOptions = computed(() => [
   { value: '', label: '不关联投递（独立录入）' },
-  ...store.applications.value.map(app => ({
-    value: app.id,
-    label: `${app.company || '未命名公司'} · ${app.position || '未填岗位'}${app.stage === 'Offer' ? '（Offer）' : ''}`,
-  })),
+  ...store.applications.value
+    .filter(app => app.status !== '已放弃' || app.id === draft.applicationId)
+    .map(app => ({
+      value: app.id,
+      label: `${app.company || '未命名公司'} · ${app.position || '未填岗位'}${isActiveOfferApplication(app) ? '（Offer）' : ''}`,
+    })),
 ])
 
 const selectedOffers = computed(() => {
@@ -159,6 +158,14 @@ function applyState(state: OfferWorkbenchState) {
   const validIds = new Set(offers.value.map(item => item.id))
   const nextSelected = (state.selectedIds || []).filter(id => validIds.has(id)).slice(0, 4)
   selectedIds.value = nextSelected.length ? nextSelected : offers.value.slice(0, 4).map(item => item.id)
+  const settings = (store.data.value.settings && typeof store.data.value.settings === 'object')
+    ? store.data.value.settings
+    : (store.data.value.settings = {})
+  settings.offerWorkbench = {
+    weights: { ...weights },
+    offers: offers.value.map(item => ({ ...item, scores: { ...item.scores } })),
+    selectedIds: [...selectedIds.value],
+  }
 }
 
 async function loadState() {
@@ -221,11 +228,11 @@ function matchApplicationByCompany(company: string) {
   const normalized = company.trim().toLowerCase()
   if (!normalized) return null
   const exactOffer = store.applications.value.find(
-    app => (app.stage === 'Offer' || app.status === '已通过') && String(app.company || '').trim().toLowerCase() === normalized
+    app => isActiveOfferApplication(app) && String(app.company || '').trim().toLowerCase() === normalized
   )
   if (exactOffer) return exactOffer
   return store.applications.value.find(
-    app => String(app.company || '').trim().toLowerCase() === normalized
+    app => app.status !== '已放弃' && String(app.company || '').trim().toLowerCase() === normalized
   ) || null
 }
 
@@ -433,7 +440,7 @@ function decisionLabel(status: OfferDecisionStatus) {
 
 onMounted(loadState)
 onActivated(() => {
-  if (!offers.value.length && !loading.value) void loadState()
+  if (!loading.value) void loadState()
 })
 </script>
 
@@ -503,21 +510,24 @@ onActivated(() => {
       </div>
     </section>
 
-    <section v-if="unlinkedOfferApplications.length" class="candidate-strip">
-      <div class="candidate-label">
-        <AppIcon name="award" :size="16" />
-        <span>检测到已进入 Offer 阶段的投递，可一键导入录入薪资方案：</span>
+    <section v-if="unlinkedOfferApplications.length" class="candidate-strip" role="status" aria-live="polite">
+      <div class="candidate-copy">
+        <div class="candidate-label">
+          <AppIcon name="award" :size="16" />
+          <strong>发现 {{ unlinkedOfferApplications.length }} 个新 Offer 待录入</strong>
+        </div>
+        <p class="candidate-hint">以下投递已进入 Offer 阶段但尚未录入薪资方案，点击即可带入信息并录入对比：</p>
       </div>
       <div class="candidate-actions">
         <button
           v-for="app in unlinkedOfferApplications"
           :key="app.id"
           type="button"
-          class="secondary candidate-chip"
+          class="primary-action candidate-chip"
           @click="openFromApplication(app)"
         >
           <AppIcon name="plus" :size="13" />
-          <span>{{ app.company }} · {{ app.position }}</span>
+          <span>录入 {{ app.company }}{{ app.position ? ` · ${app.position}` : '' }}</span>
         </button>
       </div>
     </section>
@@ -1151,20 +1161,29 @@ onActivated(() => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--color-success) 32%, var(--color-border));
-  border-left: 3px solid var(--color-success);
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-success) 38%, var(--color-border));
+  border-left: 4px solid var(--color-success);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-success) 6%, var(--color-card));
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-card));
+}
+.candidate-copy {
+  display: grid;
+  gap: 3px;
 }
 .candidate-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 550;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 650;
   color: var(--color-foreground);
+}
+.candidate-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-muted-foreground);
 }
 .candidate-label svg {
   color: var(--color-success);
