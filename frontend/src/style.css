@@ -133,8 +133,8 @@ body :is(.modal, .detail-modal, .link-modal, .edit-modal) :is(input:not([type="c
   outline: none;
 }
 
-#app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
-body :is(.modal, .detail-modal, .link-modal, .edit-modal) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]) {
+#app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"])),
+body :where(:is(.modal, .detail-modal, .link-modal, .edit-modal) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"])) {
   padding-inline: 12px;
 }
 
