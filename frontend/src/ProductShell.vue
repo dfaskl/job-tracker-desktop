@@ -759,6 +759,9 @@ nav button.active:hover { background: transparent; }
   width: min(1440px, 100%);
   margin: 0 auto;
 }
+.page-content.application-content {
+  width: 100%;
+}
 
 @media (min-width: 960px) and (min-height: 640px) {
   .product-main.application-page {
