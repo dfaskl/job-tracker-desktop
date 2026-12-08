@@ -5,6 +5,7 @@ import { api, apiCached, ApiError } from './api'
 import { type JobApplication, useJobTrackerStore } from './jobTrackerStore'
 import BaseSelect from './BaseSelect.vue'
 import type { SelectOption } from './BaseSelect.vue'
+import DateTime24Input from './DateTime24Input.vue'
 import ScheduleTimeModeNotice from './ScheduleTimeModeNotice.vue'
 import { formatShanghaiDateTime, shanghaiDateKey } from './shanghaiTime'
 import { validateScheduleTime } from './scheduleValidation'
@@ -582,8 +583,8 @@ function preventImplicitSubmit(event: KeyboardEvent) {
           <label><span>通知类型</span><BaseSelect v-model="result.noticeType" :options="noticeTypes" /></label>
           <label v-if="!terminalNotice"><span>日程名称</span><input v-model="result.scheduleTitle" maxlength="160" placeholder="如：一面、二面、HR面试" /></label>
           <ScheduleTimeModeNotice v-if="!terminalNotice" class="wide" :mode="timeMode" :detected="canCreateSchedule" selectable @select="timeMode=$event" />
-          <label v-if="!terminalNotice"><span>{{timeMode==='range'?'开始时间 *':'时间 *'}}</span><input v-model="result.startsAt" type="datetime-local" required /></label>
-          <label v-if="!terminalNotice&&timeMode==='range'"><span>结束时间 *</span><input v-model="result.endsAt" type="datetime-local" :min="result.startsAt" required /></label>
+          <label v-if="!terminalNotice"><span>{{timeMode==='range'?'开始时间 *':'时间 *'}}</span><DateTime24Input v-model="result.startsAt" required :aria-label="timeMode==='range'?'开始时间':'时间'" /></label>
+          <label v-if="!terminalNotice&&timeMode==='range'"><span>结束时间 *</span><DateTime24Input v-model="result.endsAt" :min="result.startsAt" required aria-label="结束时间" /></label>
           <label v-if="!terminalNotice"><span>地点 / 链接</span><input v-model="result.location" maxlength="1000" /></label>
           <label v-if="!terminalNotice" class="wide"><span>备注</span><textarea v-model="result.notes" rows="3" maxlength="4000" placeholder="账号密码、考试码或其他需要记住的信息" /></label>
           <label v-if="duplicateEvent" class="wide duplicate-note">

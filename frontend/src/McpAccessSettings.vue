@@ -4,6 +4,7 @@ import AppIcon from './AppIcon.vue'
 import BaseSelect from './BaseSelect.vue'
 import { api } from './api'
 import { confirmDialog } from './modalDialogs'
+import { formatShanghaiDateTime } from './shanghaiTime'
 import { useJobTrackerStore } from './jobTrackerStore'
 
 type TokenInfo = { id: string; name: string; prefix: string; scopes: string[]; createdAt: number; expiresAt: number; lastUsedAt: number | null; revokedAt: number | null }
@@ -68,7 +69,7 @@ function toggleScope(scopeValue: string, checked: boolean) {
   selectedScopes.value = Array.from(next)
 }
 
-function date(value: number | null) { return value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '尚未使用' }
+function date(value: number | null) { return value ? formatShanghaiDateTime(value) : '尚未使用' }
 function tokenStatus(token: TokenInfo) { return token.revokedAt ? '已撤销' : token.expiresAt <= Date.now() ? '已过期' : '有效' }
 function scopeLabel(scope: string) { return permissions.find(item => item.value === scope)?.label || scope }
 

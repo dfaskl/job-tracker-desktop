@@ -9,6 +9,7 @@ export function formatShanghaiDateTime(
   if (Number.isNaN(date.getTime())) return fallback || String(value || '')
   return date.toLocaleString('zh-CN', {
     hour12: false,
+    hourCycle: 'h23',
     timeZone: SHANGHAI_TIME_ZONE,
     ...options
   })

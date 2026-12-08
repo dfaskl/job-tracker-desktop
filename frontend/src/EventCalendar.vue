@@ -4,6 +4,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useJobTrackerStore } from './jobTrackerStore'
 import EditorDialog from './EditorDialog.vue'
 import BaseSelect from './BaseSelect.vue'
+import DateTime24Input from './DateTime24Input.vue'
 import ScheduleTimeModeNotice from './ScheduleTimeModeNotice.vue'
 import { jsonFetch } from './api'
 import { summarizeInterviewReviews } from './interviewSummary'
@@ -562,8 +563,8 @@ async function remove(item: EventItem) {
             <label><span>类型</span><BaseSelect v-model="form.type" :options="eventTypes" /></label>
             <label><span>日程名称 *</span><input v-model="form.title" autofocus maxlength="200" required placeholder="如：技术一面" /></label>
             <div class="schedule-time-fields wide" :class="{ 'is-point': form.timeMode === 'point' }">
-              <label><span>{{ form.timeMode === 'range' ? '开始时间 *' : '时间 *' }}</span><input v-model="form.startsAt" type="datetime-local" required /></label>
-              <label v-if="form.timeMode === 'range'"><span>结束时间 *</span><input v-model="form.endsAt" type="datetime-local" :min="form.startsAt" required /></label>
+              <label><span>{{ form.timeMode === 'range' ? '开始时间 *' : '时间 *' }}</span><DateTime24Input v-model="form.startsAt" required :aria-label="form.timeMode === 'range' ? '开始时间' : '时间'" /></label>
+              <label v-if="form.timeMode === 'range'"><span>结束时间 *</span><DateTime24Input v-model="form.endsAt" :min="form.startsAt" required aria-label="结束时间" /></label>
             </div>
             <label class="wide"><span>地点 / 链接</span><input v-model="form.location" maxlength="1000" placeholder="会议链接或面试地点" /></label>
             <label class="wide"><span>备注</span><textarea v-model="form.notes" maxlength="4000" rows="3" /></label>
