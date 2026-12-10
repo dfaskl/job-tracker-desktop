@@ -66,6 +66,175 @@ public class OfferWorkbenchService {
         return cleaned;
     }
 
+    public OfferMutation upsertOffer(String email, JsonNode patch, Boolean selected) throws Exception {
+        if (patch == null || !patch.isObject()) {
+            throw new OfferValidationException("Offer 数据格式不正确");
+        }
+        try (Connection connection = open()) {
+            connection.setAutoCommit(false);
+            try {
+                Document document = read(connection, email, true);
+                ObjectNode state = pruneInactiveLinkedOffers(document.root(), normalizeState(workbench(document.root())));
+                ArrayNode offers = (ArrayNode) state.path("offers");
+                ArrayNode selectedIds = (ArrayNode) state.path("selectedIds");
+
+                String targetId = patch.path("id").asText("").trim();
+                int existingIndex = -1;
+                ObjectNode merged;
+                if (!targetId.isEmpty()) {
+                    for (int index = 0; index < offers.size(); index++) {
+                        if (targetId.equals(offers.get(index).path("id").asText(""))) {
+                            existingIndex = index;
+                            break;
+                        }
+                    }
+                    if (existingIndex < 0) {
+                        throw new OfferNotFoundException("当前账户没有这条 Offer 记录");
+                    }
+                    merged = ((ObjectNode) offers.get(existingIndex)).deepCopy();
+                } else {
+                    if (offers.size() >= MAX_OFFERS) {
+                        throw new OfferValidationException("最多保存 " + MAX_OFFERS + " 条 Offer 记录");
+                    }
+                    merged = mapper.createObjectNode();
+                }
+
+                for (var entry : patch.properties()) {
+                    String key = entry.getKey();
+                    if (key.equals("id") || key.equals("selected")) continue;
+                    if (key.equals("scores") && entry.getValue().isObject()) {
+                        ObjectNode scores = merged.path("scores") instanceof ObjectNode existingScores
+                            ? existingScores : merged.putObject("scores");
+                        for (var scoreEntry : entry.getValue().properties()) {
+                            scores.set(scoreEntry.getKey(), scoreEntry.getValue().deepCopy());
+                        }
+                    } else {
+                        merged.set(key, entry.getValue().deepCopy());
+                    }
+                }
+
+                String applicationId = merged.path("applicationId").asText("").trim();
+                if (!applicationId.isEmpty()) {
+                    JsonNode linkedApp = findApplication(document.root(), applicationId);
+                    if (linkedApp == null) {
+                        throw new OfferValidationException("关联的投递记录不存在");
+                    }
+                    if ("已放弃".equals(linkedApp.path("status").asText("").trim())) {
+                        throw new OfferValidationException("关联投递已标记为已放弃，不能录入 Offer 对比");
+                    }
+                    if (merged.path("company").asText("").trim().isEmpty()) {
+                        merged.put("company", linkedApp.path("company").asText("").trim());
+                    }
+                    if (merged.path("position").asText("").trim().isEmpty()) {
+                        merged.put("position", linkedApp.path("position").asText("").trim());
+                    }
+                    if (merged.path("city").asText("").trim().isEmpty()) {
+                        merged.put("city", linkedApp.path("city").asText("").trim());
+                    }
+                }
+
+                String now = Instant.now().toString();
+                merged.put("updatedAt", now);
+
+                Set<String> otherIds = new HashSet<>();
+                for (int index = 0; index < offers.size(); index++) {
+                    if (index != existingIndex) otherIds.add(offers.get(index).path("id").asText(""));
+                }
+                ObjectNode cleanedOffer = cleanOffer(merged, otherIds, now);
+                String savedId = cleanedOffer.path("id").asText();
+                if (existingIndex >= 0) {
+                    offers.set(existingIndex, cleanedOffer);
+                } else {
+                    offers.add(cleanedOffer);
+                }
+
+                if (selected != null) {
+                    boolean existsInSelected = false;
+                    for (int index = selectedIds.size() - 1; index >= 0; index--) {
+                        if (savedId.equals(selectedIds.get(index).asText(""))) {
+                            existsInSelected = true;
+                            if (!selected) selectedIds.remove(index);
+                        }
+                    }
+                    if (selected && !existsInSelected && selectedIds.size() < MAX_SELECTED) {
+                        selectedIds.add(savedId);
+                    }
+                }
+
+                ObjectNode finalState = pruneInactiveLinkedOffers(document.root(), cleanState(state));
+                ObjectNode settings = document.root().path("settings") instanceof ObjectNode value
+                    ? value : document.root().putObject("settings");
+                settings.set("offerWorkbench", finalState);
+                write(connection, document);
+                connection.commit();
+
+                ObjectNode persistedOffer = cleanedOffer;
+                for (JsonNode item : finalState.path("offers")) {
+                    if (savedId.equals(item.path("id").asText("")) && item instanceof ObjectNode object) {
+                        persistedOffer = object;
+                        break;
+                    }
+                }
+                return new OfferMutation(persistedOffer, finalState, existingIndex < 0);
+            } catch (Exception exception) {
+                connection.rollback();
+                throw exception;
+            }
+        }
+    }
+
+    public OfferDeletion deleteOffer(String email, String offerId) throws Exception {
+        String cleanId = offerId == null ? "" : offerId.trim();
+        if (cleanId.isEmpty()) {
+            throw new OfferValidationException("缺少 Offer ID");
+        }
+        try (Connection connection = open()) {
+            connection.setAutoCommit(false);
+            try {
+                Document document = read(connection, email, true);
+                ObjectNode state = pruneInactiveLinkedOffers(document.root(), normalizeState(workbench(document.root())));
+                ArrayNode offers = (ArrayNode) state.path("offers");
+                int targetIndex = -1;
+                for (int index = 0; index < offers.size(); index++) {
+                    if (cleanId.equals(offers.get(index).path("id").asText(""))) {
+                        targetIndex = index;
+                        break;
+                    }
+                }
+                if (targetIndex < 0) {
+                    throw new OfferNotFoundException("当前账户没有这条 Offer 记录");
+                }
+                ObjectNode removed = ((ObjectNode) offers.remove(targetIndex)).deepCopy();
+                if (state.path("selectedIds") instanceof ArrayNode selectedIds) {
+                    for (int index = selectedIds.size() - 1; index >= 0; index--) {
+                        if (cleanId.equals(selectedIds.get(index).asText(""))) {
+                            selectedIds.remove(index);
+                        }
+                    }
+                }
+                ObjectNode finalState = cleanState(state);
+                ObjectNode settings = document.root().path("settings") instanceof ObjectNode value
+                    ? value : document.root().putObject("settings");
+                settings.set("offerWorkbench", finalState);
+                write(connection, document);
+                connection.commit();
+                return new OfferDeletion(removed, finalState.path("offers").size());
+            } catch (Exception exception) {
+                connection.rollback();
+                throw exception;
+            }
+        }
+    }
+
+    private JsonNode findApplication(ObjectNode root, String applicationId) {
+        JsonNode apps = root.path("applications");
+        if (!apps.isArray()) return null;
+        for (JsonNode app : apps) {
+            if (applicationId.equals(app.path("id").asText("").trim())) return app;
+        }
+        return null;
+    }
+
     private ObjectNode pruneInactiveLinkedOffers(ObjectNode root, ObjectNode state) {
         if (!(state.path("offers") instanceof ArrayNode offers) || offers.isEmpty()) {
             return state;
@@ -305,6 +474,9 @@ public class OfferWorkbenchService {
     }
 
     private record Document(long userId, ObjectNode root) {}
+    public record OfferMutation(ObjectNode offer, ObjectNode state, boolean created) {}
+    public record OfferDeletion(ObjectNode removed, int remainingTotal) {}
     public static class OfferValidationException extends RuntimeException { public OfferValidationException(String message) { super(message); } }
+    public static class OfferNotFoundException extends RuntimeException { public OfferNotFoundException(String message) { super(message); } }
     public static class OfferDisabledException extends RuntimeException { public OfferDisabledException(String message) { super(message); } }
 }

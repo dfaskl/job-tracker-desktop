@@ -15,7 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-final class ScheduleAdvicePlanner {
+public final class ScheduleAdvicePlanner {
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter FORMAT_SECONDS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final long IDEAL_MINUTES = 90;
@@ -24,9 +24,9 @@ final class ScheduleAdvicePlanner {
     private static final int WORK_END_HOUR = 22;
     private final ObjectMapper mapper;
 
-    ScheduleAdvicePlanner(ObjectMapper mapper) { this.mapper = mapper; }
+    public ScheduleAdvicePlanner(ObjectMapper mapper) { this.mapper = mapper; }
 
-    ObjectNode plan(JsonNode input, LocalDateTime now) {
+    public ObjectNode plan(JsonNode input, LocalDateTime now) {
         List<Item> fixed = new ArrayList<>(), flexible = new ArrayList<>();
         for (JsonNode node : input) {
             LocalDateTime start = parse(node.path("startsAt").asText(""));

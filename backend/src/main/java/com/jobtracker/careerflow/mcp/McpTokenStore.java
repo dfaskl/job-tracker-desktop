@@ -16,7 +16,11 @@ import java.util.*;
 
 @Component
 public class McpTokenStore {
-    public static final Set<String> SCOPES = Set.of("applications:read", "applications:write", "events:read", "events:write");
+    public static final Set<String> SCOPES = Set.of(
+        "applications:read", "applications:write",
+        "events:read", "events:write",
+        "mails:read", "mails:write"
+    );
     private static final String PREFIX = "cflow_mcp_";
     private final Environment environment;
     private final SecureRandom random = new SecureRandom();
@@ -33,6 +37,7 @@ public class McpTokenStore {
         Set<String> allowed = new TreeSet<>(scopes);
         if (allowed.contains("applications:write")) allowed.add("applications:read");
         if (allowed.contains("events:write")) allowed.add("events:read");
+        if (allowed.contains("mails:write")) allowed.add("mails:read");
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String secret = PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

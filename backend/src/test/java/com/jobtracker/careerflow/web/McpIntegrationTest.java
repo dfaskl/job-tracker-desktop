@@ -2,6 +2,8 @@ package com.jobtracker.careerflow.web;
 
 import com.jobtracker.careerflow.application.ApplicationDocumentMutator;
 import com.jobtracker.careerflow.compat.LegacyPasswordVerifier;
+import com.jobtracker.careerflow.compat.LegacySecretCrypto;
+import com.jobtracker.careerflow.compat.LegacySecretCryptoWriter;
 import com.jobtracker.careerflow.config.DatabaseSchemaInitializer;
 import com.jobtracker.careerflow.database.*;
 import com.jobtracker.careerflow.event.EventDocumentMutator;
@@ -31,6 +33,9 @@ import static org.mockito.Mockito.*;
 class McpIntegrationTest {
     private static final String OWNER = "mcp-owner@example.com", OTHER = "mcp-other@example.com";
     private static final List<String> FULL = List.of("applications:read", "applications:write", "events:read", "events:write");
+    private static final List<String> ALL_SCOPES = List.of(
+        "applications:read", "applications:write", "events:read", "events:write", "mails:read", "mails:write"
+    );
 
     @Test
     void issuesHashedAccountBoundTokensAndEnforcesRevocationExpiryAndDisabledAccounts() throws Exception {
@@ -160,6 +165,182 @@ class McpIntegrationTest {
         assertThat(f.tokens.authenticate(issued.token())).isEmpty();
     }
 
+    @Test
+    void supportsOverviewFilteringInitialEventReviewsAdviceOffersAndSafeDeletions() throws Exception {
+        Fixture f = fixture();
+        String fullSecret = f.tokens.create(OWNER, "full", 90, FULL).token();
+        String appOnlyWrite = f.tokens.create(OWNER, "app-write", 90, List.of("applications:write")).token();
+
+        var deniedInitialEvent = call(f, appOnlyWrite, "create_application",
+            "{\"company\":\"限制公司\",\"position\":\"开发\",\"initialEvent\":{\"type\":\"面试\",\"title\":\"一面\",\"startsAt\":\"2099-11-10 14:00\"}}");
+        assertThat(deniedInitialEvent.path("isError").asBoolean()).isTrue();
+        assertThat(deniedInitialEvent.path("structuredContent").path("code").asText()).isEqualTo("permission_denied");
+
+        JsonNode withEvent = data(call(f, fullSecret, "create_application",
+            "{\"company\":\"星河科技\",\"position\":\"Java 后端\",\"city\":\"北京\",\"channel\":\"内推\",\"appliedDate\":\"2026-12-01\","
+                + "\"initialEvent\":{\"type\":\"面试\",\"title\":\"一面\",\"startsAt\":\"2099-12-15 14:00\",\"location\":\"腾讯会议\"}}"));
+        String appId = withEvent.path("id").asText();
+        assertThat(withEvent.path("stage").asText()).isEqualTo("面试");
+        assertThat(withEvent.path("createdEvent").path("title").asText()).isEqualTo("一面");
+        String eventId = withEvent.path("createdEvent").path("id").asText();
+        assertThat(eventId).isNotBlank();
+
+        JsonNode detailWithEvents = data(call(f, fullSecret, "get_application", "{\"id\":\"" + appId + "\"}"));
+        assertThat(detailWithEvents.path("events")).hasSize(1);
+        assertThat(detailWithEvents.path("events").get(0).path("id").asText()).isEqualTo(eventId);
+        JsonNode detailAppOnly = data(call(f, appOnlyWrite, "get_application", "{\"id\":\"" + appId + "\"}"));
+        assertThat(detailAppOnly.has("events")).isFalse();
+
+        JsonNode secondApp = data(call(f, fullSecret, "create_application",
+            "{\"company\":\"云帆数据\",\"position\":\"AI 工程\",\"city\":\"上海\",\"channel\":\"官网\",\"appliedDate\":\"2026-12-08\",\"stage\":\"Offer\",\"status\":\"已通过\"}"));
+        String offerAppId = secondApp.path("id").asText();
+
+        JsonNode filtered = data(call(f, fullSecret, "search_applications",
+            "{\"city\":\"北京\",\"channel\":\"内推\",\"status\":\"等待结果\",\"appliedFrom\":\"2026-12-01\",\"appliedTo\":\"2026-12-05\",\"sortBy\":\"appliedDate\"}"));
+        assertThat(filtered.path("total").asInt()).isEqualTo(1);
+        assertThat(filtered.path("items").get(0).path("id").asText()).isEqualTo(appId);
+
+        JsonNode conflictEvent = data(call(f, fullSecret, "create_event",
+            "{\"applicationId\":\"" + appId + "\",\"type\":\"面试\",\"title\":\"加面\",\"startsAt\":\"2099-12-15 14:00\"}"));
+        JsonNode advice = data(call(f, fullSecret, "get_schedule_advice", "{}"));
+        assertThat(advice.path("pendingCount").asInt()).isEqualTo(2);
+        assertThat(advice.path("conflicts")).isNotEmpty();
+
+        JsonNode completed = data(call(f, fullSecret, "resolve_event",
+            "{\"id\":\"" + eventId + "\",\"expectedUpdatedAt\":\"" + withEvent.path("createdEvent").path("updatedAt").asText() + "\",\"action\":\"complete\"}"));
+        JsonNode reviewed = data(call(f, fullSecret, "update_event",
+            "{\"id\":\"" + eventId + "\",\"expectedUpdatedAt\":\"" + completed.path("updatedAt").asText() + "\",\"interviewQuestions\":\"JVM 垃圾回收与锁升级\"}"));
+        assertThat(reviewed.path("status").asText()).isEqualTo("completed");
+
+        JsonNode eventsWithReview = data(call(f, fullSecret, "list_events", "{\"type\":\"面试\",\"hasInterviewReview\":true,\"sortOrder\":\"desc\"}"));
+        assertThat(eventsWithReview.path("total").asInt()).isEqualTo(1);
+        assertThat(eventsWithReview.path("items").get(0).path("hasInterviewReview").asBoolean()).isTrue();
+
+        JsonNode reviews = data(call(f, fullSecret, "list_interview_reviews", "{\"query\":\"垃圾回收\"}"));
+        assertThat(reviews.path("total").asInt()).isEqualTo(1);
+        assertThat(reviews.path("items").get(0).path("interviewQuestions").asText()).contains("锁升级");
+
+        f.interviews.saveResume(OWNER, f.mapper.readTree(
+            "{\"education\":[{\"school\":\"测试大学\",\"major\":\"计算机\",\"period\":\"2023-2027\"}],"
+                + "\"internships\":[],\"projects\":[{\"name\":\"分布式缓存\",\"description\":\"高并发缓存\",\"coreWork\":\"一致性哈希\"}]}"));
+        JsonNode summary = data(call(f, fullSecret, "get_interview_summary", "{\"includeAnswers\":false}"));
+        assertThat(summary.path("resume").path("projects").get(0).path("name").asText()).isEqualTo("分布式缓存");
+        assertThat(summary.path("hasSummary").asBoolean()).isFalse();
+
+        JsonNode wbBefore = data(call(f, fullSecret, "get_offer_workbench", "{}"));
+        assertThat(wbBefore.path("unlinkedOfferApplications")).hasSize(1);
+        assertThat(wbBefore.path("unlinkedOfferApplications").get(0).path("id").asText()).isEqualTo(offerAppId);
+
+        JsonNode createdOffer = data(call(f, fullSecret, "upsert_offer",
+            "{\"applicationId\":\"" + offerAppId + "\",\"baseMonthly\":25000,\"months\":15,\"signOnBonus\":30000,\"signOnYears\":1,\"scoreGrowth\":9,\"selected\":true}"));
+        String offerId = createdOffer.path("id").asText();
+        assertThat(createdOffer.path("created").asBoolean()).isTrue();
+        assertThat(createdOffer.path("offer").path("company").asText()).isEqualTo("云帆数据");
+        assertThat(createdOffer.path("offer").path("metrics").path("fixedAnnual").asLong()).isEqualTo(375000L);
+        assertThat(createdOffer.path("offer").path("metrics").path("firstYearTotal").asLong()).isEqualTo(405000L);
+        assertThat(createdOffer.path("selectedIds").toString()).contains(offerId);
+
+        JsonNode updatedOffer = data(call(f, fullSecret, "upsert_offer",
+            "{\"id\":\"" + offerId + "\",\"bonusAnnual\":20000,\"pros\":\"团队方向好\"}"));
+        assertThat(updatedOffer.path("created").asBoolean()).isFalse();
+        assertThat(updatedOffer.path("offer").path("baseMonthly").asDouble()).isEqualTo(25000.0);
+        assertThat(updatedOffer.path("offer").path("pros").asText()).isEqualTo("团队方向好");
+
+        JsonNode overview = data(call(f, fullSecret, "get_overview", "{\"staleDays\":7,\"upcomingDays\":30}"));
+        assertThat(overview.path("timezone").asText()).isEqualTo("Asia/Shanghai");
+        assertThat(overview.path("applications").path("total").asInt()).isEqualTo(2);
+        assertThat(overview.path("applications").path("offerCount").asInt()).isEqualTo(1);
+        assertThat(overview.path("applications").path("unlinkedOfferCount").asInt()).isZero();
+        assertThat(overview.path("events").path("pendingCount").asInt()).isEqualTo(1);
+        assertThat(overview.path("events").path("reviewCount").asInt()).isEqualTo(1);
+        assertThat(overview.has("mail")).isFalse();
+
+        JsonNode deletedOffer = data(call(f, fullSecret, "delete_offer", "{\"id\":\"" + offerId + "\"}"));
+        assertThat(deletedOffer.path("deleted").asBoolean()).isTrue();
+        assertThat(deletedOffer.path("remainingTotal").asInt()).isZero();
+
+        assertThat(call(f, fullSecret, "delete_event",
+            "{\"id\":\"" + conflictEvent.path("id").asText() + "\",\"expectedUpdatedAt\":\"stale\"}")
+            .path("structuredContent").path("code").asText()).isEqualTo("conflict");
+        JsonNode deletedEvent = data(call(f, fullSecret, "delete_event",
+            "{\"id\":\"" + conflictEvent.path("id").asText() + "\",\"expectedUpdatedAt\":\"" + conflictEvent.path("updatedAt").asText() + "\"}"));
+        assertThat(deletedEvent.path("deleted").asBoolean()).isTrue();
+
+        JsonNode latestApp = data(call(f, fullSecret, "get_application", "{\"id\":\"" + appId + "\"}"));
+        JsonNode deletedApp = data(call(f, fullSecret, "delete_application",
+            "{\"id\":\"" + appId + "\",\"expectedUpdatedAt\":\"" + latestApp.path("updatedAt").asText() + "\"}"));
+        assertThat(deletedApp.path("deleted").asBoolean()).isTrue();
+        assertThat(deletedApp.path("remainingTotal").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void enforcesMailScopesAndHandlesPendingMails() throws Exception {
+        Fixture f = fixture();
+        String noMailSecret = f.tokens.create(OWNER, "no-mail", 30, FULL).token();
+        String mailSecret = f.tokens.create(OWNER, "with-mail", 30, List.of("mails:write")).token();
+        assertThat(f.tokens.list(OWNER).stream().filter(t -> t.name().equals("with-mail")).findFirst().orElseThrow().scopes())
+            .containsExactlyInAnyOrder("mails:read", "mails:write");
+
+        assertThat(json(rpc(f, noMailSecret, "tools/list", f.mapper.createObjectNode())).toString())
+            .doesNotContain("list_pending_mails", "mark_mail_processed");
+        assertThat(call(f, noMailSecret, "list_pending_mails", "{}").path("structuredContent").path("code").asText())
+            .isEqualTo("permission_denied");
+
+        long ownerMailId;
+        long otherMailId;
+        try (var conn = DriverManager.getConnection(f.url)) {
+            long ownerId = userId(conn, OWNER);
+            long otherId = userId(conn, OTHER);
+            long ownerAcc = insertMailAccount(conn, ownerId, "owner@qq.com");
+            long otherAcc = insertMailAccount(conn, otherId, "other@qq.com");
+            ownerMailId = insertMail(conn, ownerId, ownerAcc, 101, "hr@star.com", "星河科技面试邀请", "您好，邀请您参加 2026-12-18 15:00 一面。");
+            otherMailId = insertMail(conn, otherId, otherAcc, 202, "hr@other.com", "他人的绝密邮件", "不应被看到");
+        }
+
+        JsonNode mailsList = data(call(f, mailSecret, "list_pending_mails", "{\"query\":\"面试邀请\"}"));
+        assertThat(mailsList.path("pendingTotal").asInt()).isEqualTo(1);
+        assertThat(mailsList.path("items")).hasSize(1);
+        assertThat(mailsList.path("items").get(0).path("id").asLong()).isEqualTo(ownerMailId);
+        assertThat(mailsList.path("items").get(0).has("body")).isFalse();
+        assertThat(mailsList.toString()).doesNotContain("他人的绝密邮件");
+
+        JsonNode fullMail = data(call(f, mailSecret, "list_pending_mails", "{\"id\":" + ownerMailId + "}"));
+        assertThat(fullMail.path("items").get(0).path("body").asText()).contains("2026-12-18 15:00");
+
+        assertThat(call(f, mailSecret, "mark_mail_processed", "{\"id\":" + otherMailId + "}")
+            .path("structuredContent").path("code").asText()).isEqualTo("not_found");
+        JsonNode processed = data(call(f, mailSecret, "mark_mail_processed", "{\"id\":" + ownerMailId + "}"));
+        assertThat(processed.path("processed").asBoolean()).isTrue();
+        assertThat(call(f, mailSecret, "mark_mail_processed", "{\"id\":" + ownerMailId + "}")
+            .path("structuredContent").path("code").asText()).isEqualTo("not_found");
+    }
+
+    private long userId(java.sql.Connection conn, String email) throws Exception {
+        try (var s = conn.prepareStatement("SELECT id FROM users WHERE lower(email)=?")) {
+            s.setString(1, email);
+            try (var r = s.executeQuery()) { r.next(); return r.getLong(1); }
+        }
+    }
+
+    private long insertMailAccount(java.sql.Connection conn, long userId, String email) throws Exception {
+        try (var s = conn.prepareStatement(
+            "INSERT INTO mail_accounts(user_id,email,provider,encrypted_password,encryption_iv,auth_tag,initialized) VALUES(?,?,'qq',X'01',X'01',X'01',1)",
+            java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            s.setLong(1, userId); s.setString(2, email); s.executeUpdate();
+            try (var keys = s.getGeneratedKeys()) { keys.next(); return keys.getLong(1); }
+        }
+    }
+
+    private long insertMail(java.sql.Connection conn, long userId, long accountId, long uid, String sender, String subject, String body) throws Exception {
+        try (var s = conn.prepareStatement(
+            "INSERT INTO collected_mails(user_id,account_id,message_uid,sender,subject,body,received_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)",
+            java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            s.setLong(1, userId); s.setLong(2, accountId); s.setLong(3, uid);
+            s.setString(4, sender); s.setString(5, subject); s.setString(6, body); s.executeUpdate();
+            try (var keys = s.getGeneratedKeys()) { keys.next(); return keys.getLong(1); }
+        }
+    }
+
     private JsonNode call(Fixture f, String secret, String name, String args) throws Exception {
         var params = f.mapper.createObjectNode().put("name", name); params.set("arguments", f.mapper.readTree(args));
         return json(rpc(f, secret, "tools/call", params)).path("result");
@@ -188,10 +369,15 @@ class McpIntegrationTest {
         var accounts = new AccountService(env, applications, new LegacyPasswordVerifier());
         accounts.register(OWNER, "mcp-owner-password", ""); accounts.register(OTHER, "mcp-other-password", "");
         var events = new EventService(env, applications, new EventDocumentMutator(mapper));
+        var offers = new OfferWorkbenchService(env, applications, mapper);
+        var interviews = new InterviewWorkbenchService(env, applications, mapper, null);
+        var crypto = new LegacySecretCrypto();
+        var mails = new MailInboxService(env, crypto, new LegacySecretCryptoWriter(crypto));
         var tokens = new McpTokenStore(env);
-        var tools = new McpTools(applications, events, tokens, mapper);
-        return new Fixture(url, mapper, applications, accounts, events, tokens, new McpController(tokens, tools, mapper));
+        var tools = new McpTools(applications, events, offers, interviews, mails, tokens, mapper);
+        return new Fixture(url, mapper, applications, accounts, events, offers, interviews, mails, tokens, new McpController(tokens, tools, mapper));
     }
     private record Fixture(String url, ObjectMapper mapper, ApplicationService applications, AccountService accounts, EventService events,
+                           OfferWorkbenchService offers, InterviewWorkbenchService interviews, MailInboxService mails,
                            McpTokenStore tokens, McpController controller) { }
 }

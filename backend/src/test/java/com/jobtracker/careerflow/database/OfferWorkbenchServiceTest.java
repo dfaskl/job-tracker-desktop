@@ -151,4 +151,30 @@ class OfferWorkbenchServiceTest {
         assertThat(afterAbandon.path("selectedIds").size()).isEqualTo(1);
         assertThat(afterAbandon.path("selectedIds").get(0).asText()).isEqualTo("offer-keep");
     }
+
+    @Test
+    void upsertsPartiallyAndDeletesSingleOffer() throws Exception {
+        OfferWorkbenchService service = createService("upsert-offer@example.com");
+        ObjectMapper mapper = new ObjectMapper();
+
+        var created = service.upsertOffer("upsert-offer@example.com", mapper.readTree("""
+            {"company":"星云科技","position":"后端开发","city":"北京","baseMonthly":28000,"months":15,"scores":{"growth":9}}
+            """), true);
+        assertThat(created.created()).isTrue();
+        String offerId = created.offer().path("id").asText();
+        assertThat(created.state().path("selectedIds").toString()).contains(offerId);
+
+        var updated = service.upsertOffer("upsert-offer@example.com", mapper.readTree("""
+            {"id":"%s","bonusAnnual":30000,"scores":{"wlb":8}}
+            """.formatted(offerId)), null);
+        assertThat(updated.created()).isFalse();
+        assertThat(updated.offer().path("baseMonthly").asDouble()).isEqualTo(28000.0);
+        assertThat(updated.offer().path("bonusAnnual").asDouble()).isEqualTo(30000.0);
+        assertThat(updated.offer().path("scores").path("growth").asInt()).isEqualTo(9);
+        assertThat(updated.offer().path("scores").path("wlb").asInt()).isEqualTo(8);
+
+        var deleted = service.deleteOffer("upsert-offer@example.com", offerId);
+        assertThat(deleted.remainingTotal()).isZero();
+        assertThat(service.state("upsert-offer@example.com").path("selectedIds").size()).isZero();
+    }
 }

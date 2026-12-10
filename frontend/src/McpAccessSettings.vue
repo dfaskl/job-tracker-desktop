@@ -24,10 +24,12 @@ const days = ref('90')
 const selectedScopes = ref<string[]>(['applications:read', 'events:read'])
 
 const permissions = [
-  { value: 'applications:read', label: '读取投递', impliedBy: 'applications:write' },
-  { value: 'applications:write', label: '修改投递', implies: 'applications:read' },
-  { value: 'events:read', label: '读取日程', impliedBy: 'events:write' },
-  { value: 'events:write', label: '修改日程', implies: 'events:read' }
+  { value: 'applications:read', label: '读取投递 / 概览 / Offer', impliedBy: 'applications:write' },
+  { value: 'applications:write', label: '修改投递 / Offer', implies: 'applications:read' },
+  { value: 'events:read', label: '读取日程 / 面试复盘', impliedBy: 'events:write' },
+  { value: 'events:write', label: '修改日程', implies: 'events:read' },
+  { value: 'mails:read', label: '读取待处理邮件', impliedBy: 'mails:write' },
+  { value: 'mails:write', label: '标记邮件已处理', implies: 'mails:read' }
 ]
 const expiryOptions = [
   { value: '30', label: '30 天' },
@@ -35,15 +37,26 @@ const expiryOptions = [
   { value: '365', label: '365 天' }
 ]
 const toolLabels: Record<string, string> = {
-  search_applications: '查询投递',
-  get_application: '读取投递',
+  get_overview: '获取求职概览',
+  search_applications: '查询投递列表',
+  get_application: '读取投递详情',
   create_application: '新增投递',
   update_application: '修改投递',
-  list_events: '查询日程',
-  get_event: '读取日程',
+  delete_application: '删除投递',
+  list_events: '查询日程列表',
+  get_event: '读取日程详情',
   create_event: '新增日程',
   update_event: '修改日程',
-  resolve_event: '更新日程状态'
+  resolve_event: '更新日程状态',
+  delete_event: '删除日程',
+  get_schedule_advice: '获取日程规划建议',
+  list_interview_reviews: '检索面试回顾',
+  get_interview_summary: '读取简历与面试总结',
+  get_offer_workbench: '读取 Offer 对比',
+  upsert_offer: '新增或更新 Offer',
+  delete_offer: '删除 Offer 记录',
+  list_pending_mails: '查询待处理邮件',
+  mark_mail_processed: '标记邮件已处理'
 }
 const config = computed(() => `[mcp_servers.careerflow]\nurl = ${JSON.stringify(endpoint)}\nhttp_headers = { Authorization = ${JSON.stringify(`Bearer ${issuedToken.value || '替换为你的个人访问令牌'}`)} }\n`)
 

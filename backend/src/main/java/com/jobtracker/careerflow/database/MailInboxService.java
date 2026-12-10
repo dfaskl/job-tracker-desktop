@@ -57,6 +57,15 @@ public class MailInboxService {
         return inbox(email);
     }
     public void process(String email,long id)throws Exception{updateMessage(email,id,false);}
+    public boolean markProcessed(String email, long id) throws Exception {
+        if (id <= 0) throw new ValidationException("邮件 ID 无效");
+        try (Connection c = open();
+             PreparedStatement s = c.prepareStatement("UPDATE collected_mails SET processed_at=NOW() WHERE id=? AND user_id=? AND processed_at IS NULL")) {
+            s.setLong(1, id);
+            s.setLong(2, userId(c, email));
+            return s.executeUpdate() == 1;
+        }
+    }
     public List<Long> pendingIds(String email) throws Exception {
         try (Connection connection = open();
              PreparedStatement statement = connection.prepareStatement("SELECT id FROM collected_mails WHERE user_id=? AND processed_at IS NULL ORDER BY id")) {
